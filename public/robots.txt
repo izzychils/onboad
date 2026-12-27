@@ -16,6 +16,7 @@ Allow: /terms-and-conditions
 
 # --------------------------------------------------- signed-in workspace
 # Task lists, reports and account data are per-user and behind the sign-in.
+Disallow: /o/
 Disallow: /dashboard
 Disallow: /tasks
 Disallow: /resources

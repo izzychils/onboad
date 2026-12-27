@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, KeyRound, UserPlus } from 'lucide-react';
 import './Auth.css';
+import { lastSafePath } from '../context/WorkspaceContext';
 
 type SignUpErrors = {
   name?: string;
@@ -73,7 +74,7 @@ const SignUp: React.FC = () => {
 
     if (Object.keys(validate(formData)).length === 0) {
       // Demo workspace - go straight to the dashboard
-      navigate('/dashboard');
+      navigate(lastSafePath());
     }
   };
 

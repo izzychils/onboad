@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LogIn, KeyRound } from 'lucide-react';
 import './Auth.css';
+import { lastSafePath } from '../context/WorkspaceContext';
 
 const SignIn: React.FC = () => {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ const SignIn: React.FC = () => {
     
     if (Object.keys(newErrors).length === 0) {
       // Simulate successful login - navigate to dashboard
-      navigate('/dashboard');
+      navigate(lastSafePath());
     }
   };
 

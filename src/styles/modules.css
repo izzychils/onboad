@@ -1,0 +1,507 @@
+/* =============================================================== home window
+   The product window from the landing page, now with live data in it.         */
+
+.ob-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 1.25rem;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+
+.ob-window-main {
+  min-width: 0;
+  min-height: 420px;
+}
+
+.ob-window-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.ob-window-head h2 {
+  font-size: 1.2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.ob-window-head p {
+  font-size: 0.84375rem;
+  color: var(--ink-3);
+}
+
+.ob-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ob-case {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  transition: border-color 0.25s ease;
+}
+
+.ob-case:hover,
+.ob-case.is-active {
+  border-color: rgba(10, 10, 11, 0.24);
+}
+
+.ob-case-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.ob-case p {
+  overflow: hidden;
+}
+
+.ob-case p span {
+  display: block;
+  padding-top: 0.45rem;
+  font-size: 0.84375rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.ob-case-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ob-case-link:hover {
+  gap: 0.75rem;
+  background: var(--wash);
+}
+
+.ob-numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 1.25rem;
+}
+
+.ob-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ob-kpis > * {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.ob-kpis a:hover {
+  border-color: var(--line-2);
+}
+
+.ob-kpis strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+.ob-kpis span {
+  font-size: 0.78125rem;
+  color: var(--ink-3);
+}
+
+.ob-cohort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.ob-cohort button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.8rem 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ob-cohort button.is-active {
+  color: var(--ink);
+}
+
+.ob-cohort em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.ob-cohort-ring {
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.ob-row-end .ob-meter {
+  width: 90px;
+}
+
+/* ================================================================ work parts */
+
+.ob-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.ob-due.is-late {
+  font-weight: 650;
+  color: var(--bad);
+}
+
+.ob-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(196px, 1fr));
+  gap: 0.7rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+}
+
+.ob-board-col {
+  min-height: 220px;
+  padding: 0.75rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.ob-board-col.is-over {
+  border-color: var(--ink);
+  background: var(--wash);
+}
+
+.ob-board-col > h3 {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.3rem 0.6rem;
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+.ob-board-col > h3 em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.ob-board-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ob-board-empty {
+  padding: 1.4rem 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.ob-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, translate 0.2s ease;
+}
+
+.ob-card:hover {
+  border-color: var(--line-2);
+  box-shadow: 0 8px 20px rgba(10, 10, 11, 0.07);
+  translate: 0 -2px;
+}
+
+[draggable='true'] .ob-card {
+  cursor: grab;
+}
+
+.ob-card-title {
+  font-size: 0.84375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ob-card-wait {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.ob-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.ob-card-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ob-card-foot .ob-avatar {
+  margin-left: auto;
+}
+
+.ob-status-line {
+  display: flex;
+  overflow-x: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  scrollbar-width: none;
+}
+
+.ob-status-line button {
+  position: relative;
+  flex: 1;
+  min-height: 30px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ob-status-line button:disabled {
+  opacity: 1;
+}
+
+.ob-status-line button > span:last-child {
+  position: relative;
+}
+
+.ob-status-line .is-active {
+  color: #fff;
+}
+
+.ob-checks,
+.ob-links,
+.ob-comments {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.ob-checks li {
+  display: flex;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+}
+
+.ob-links li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.ob-links li > span:first-child {
+  width: 3.2rem;
+  color: var(--ink-3);
+}
+
+.ob-comments li {
+  display: flex;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+}
+
+.ob-comments small {
+  color: var(--ink-3);
+}
+
+.ob-inline-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.ob-inline-form .ob-btn {
+  min-height: 42px;
+}
+
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ob-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+
+.ob-chip:hover {
+  border-color: var(--line-2);
+}
+
+.ob-chip.is-on {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.ob-details summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ob-details[open] summary {
+  margin-bottom: 0.8rem;
+}
+
+@media (max-width: 1180px) {
+  .ob-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ob-cases {
+    order: -1;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -1.35rem;
+    padding: 0 1.35rem;
+  }
+
+  .ob-case {
+    flex: none;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+  }
+
+  .ob-case.is-active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ob-case-head {
+    font-size: 0.84375rem;
+  }
+
+  .ob-case p,
+  .ob-case-link {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .ob-window {
+    padding: 1rem;
+    border-radius: 20px;
+  }
+
+  .ob-cases {
+    margin: 0 -1rem;
+    padding: 0 1rem;
+  }
+
+  .ob-numbers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ob-kpis {
+    flex-direction: row;
+  }
+
+  .ob-kpis > * {
+    padding: 0.6rem 0.7rem;
+  }
+
+  .ob-hide-small {
+    display: none;
+  }
+
+  .ob-row:has(.ob-approval-amount) {
+    flex-wrap: wrap;
+  }
+
+  .ob-row:has(.ob-approval-amount) .ob-row-main {
+    flex: 1 0 100%;
+  }
+
+  .ob-row:has(.ob-approval-amount) .ob-row-end {
+    width: 100%;
+  }
+
+  .ob-approval-amount {
+    margin-right: auto;
+  }
+
+  .ob-board {
+    grid-template-columns: repeat(var(--cols), minmax(76vw, 1fr));
+    scroll-snap-type: x mandatory;
+    margin: 0 -1rem;
+    padding: 0 1rem 0.4rem;
+  }
+
+  .ob-board-col {
+    scroll-snap-align: center;
+  }
+}
