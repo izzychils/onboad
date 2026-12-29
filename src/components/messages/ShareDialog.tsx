@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock } from 'lucide-react';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useSample } from '../../context/SampleContext';
 import type { Message } from '../../types/workspace';
 import { teamVisibility } from '../../lib/access';
 import { shareTo } from '../../lib/actions';
@@ -13,7 +13,7 @@ import { Modal } from '../ui/overlay';
  * what will be sent, and can cover any of it, before it goes.
  */
 export const ShareDialog: React.FC<{ open: boolean; onClose: () => void; messages?: Message[]; fromRoomId?: string; fromName?: string; teamId?: string }> = ({ open, onClose, messages = [], fromRoomId, fromName, teamId }) => {
-  const { view, me, act, personName } = useWorkspace();
+  const { view, me, act, personName } = useSample();
   const [target, setTarget] = useState('');
   const [note, setNote] = useState('');
   const [covered, setCovered] = useState<Set<string>>(new Set());

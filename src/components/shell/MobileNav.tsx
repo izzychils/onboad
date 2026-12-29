@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { useOrgPath, useUnread } from '../../lib/hooks';
+import { useOrgPath, useSampleAlerts } from '../../lib/hooks';
 import { Modal } from '../ui/overlay';
 import { groupFor, leafFor, navFor } from './nav';
 
@@ -32,7 +32,7 @@ export const SubNav: React.FC = () => {
 export const MobileNav: React.FC = () => {
   const { can } = useWorkspace();
   const { path, to } = useOrgPath();
-  const unread = useUnread();
+  const alerts = useSampleAlerts();
   const [sheet, setSheet] = useState(false);
   const active = groupFor(path);
   const groups = navFor(can);
@@ -49,7 +49,7 @@ export const MobileNav: React.FC = () => {
               {on && <motion.span className="ob-tabbar-pill" layoutId="tab-pill" transition={spring} />}
               <group.icon size={20} aria-hidden />
               <span>{group.label}</span>
-              {group.id === 'messages' && unread.messages > 0 && <em>{unread.messages}</em>}
+              {group.id === 'messages' && alerts.messages > 0 && <em>{alerts.messages}</em>}
             </>
           );
           return group.id === 'more' ? (

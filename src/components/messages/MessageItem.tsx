@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckSquare, FileText, Film, Forward, Image as ImageIcon, Link2, MoreHorizontal, Pause, Pencil, Pin, Play, Reply, SmilePlus, Trash2 } from 'lucide-react';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useSample } from '../../context/SampleContext';
 import type { Attachment, Message } from '../../types/workspace';
 import { ROLE_LABEL } from '../../lib/access';
 import { clock, dateTime, fileSize, plural, seconds } from '../../lib/format';
@@ -40,7 +40,7 @@ export const AttachmentView: React.FC<{ item: Attachment }> = ({ item }) => {
 
 /** Names after an @ stand out, and your own name more so. */
 const Body: React.FC<{ text: string; find?: string }> = ({ text, find }) => {
-  const { view, me } = useWorkspace();
+  const { view, me } = useSample();
   const names = view.members.map((m) => `@${m.name}`).sort((a, b) => b.length - a.length);
   const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(`(${[...names, ...(find ? [find] : [])].map(escape).join('|')})`, 'gi');
@@ -78,7 +78,7 @@ interface MessageItemProps {
 
 export const MessageItem: React.FC<MessageItemProps> = (props) => {
   const { message, follows, replies = 0, highlight, find, selecting, selected, mayAccept } = props;
-  const { view, me } = useWorkspace();
+  const { view, me } = useSample();
   const { to } = useOrgPath();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.body);

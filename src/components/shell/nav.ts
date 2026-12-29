@@ -1,6 +1,6 @@
 import type { ElementType } from 'react';
 import {
-  Banknote, BarChart3, BookOpen, Calendar, CheckSquare, ClipboardCheck, Contact, FileSignature, FolderKanban, FolderOpen, Home, Landmark, LayoutGrid,
+  Banknote, BarChart3, BookOpen, BookText, Calendar, CheckSquare, ClipboardCheck, Contact, FileSignature, FolderKanban, FolderOpen, Home, Landmark, LayoutGrid,
   LifeBuoy, ListChecks, MessageCircle, PieChart, Receipt, Repeat, Scale, Settings, Sun, Table2, Target, Ticket, Upload, Users, Users2, Wallet, Wand2,
 } from 'lucide-react';
 import type { Can, Permission } from '../../lib/access';
@@ -46,10 +46,11 @@ export const NAV: NavGroup[] = [
     children: [
       { path: 'finance', label: 'Overview', icon: BarChart3, need: ['finance.overview'] },
       { path: 'finance/transactions', label: 'Transactions', icon: Repeat, need: ['ledger.view'] },
+      { path: 'finance/accounts', label: 'Accounts', icon: BookText, need: ['ledger.view'] },
       { path: 'finance/reconciliation', label: 'Bank matching', icon: Landmark, need: ['ledger.view'] },
       { path: 'finance/import', label: 'Import', icon: Upload, need: ['finance.import'] },
       { path: 'finance/invoices', label: 'Invoices', icon: Receipt, need: ['invoice.view'] },
-      { path: 'finance/receipts', label: 'Receipts', icon: Receipt, need: ['ledger.view'] },
+      { path: 'finance/receipts', label: 'Receipts', icon: Receipt, need: ['ledger.view', 'invoice.view'] },
       { path: 'finance/budgets', label: 'Budgets', icon: PieChart, need: ['budget.view'] },
       { path: 'finance/expenses', label: 'Expense requests', icon: Banknote },
       { path: 'finance/activities', label: 'Activity profit', icon: Ticket, need: ['finance.overview'] },

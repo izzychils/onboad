@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
-import type { ID } from '../types/workspace';
+import { useAddressPart } from './address';
+import { SAMPLE } from './api/client';
+import { refresh, useApi } from './api/query';
 
 /** Paths inside a company are written without the "/o/company" part. */
 export const useOrgPath = () => {
@@ -22,72 +24,52 @@ export const useOrgNavigate = () => {
 
 /** `?new=1` opens the create form, so quick create works from any page. */
 export const useCreateFlag = (allowed = true): [boolean, (open: boolean) => void] => {
-  const [params, setParams] = useSearchParams();
-  const set = (open: boolean) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (open) next.set('new', '1');
-        else next.delete('new');
-        return next;
-      },
-      { replace: true }
-    );
+  const { params, set: change } = useAddressPart();
+  const set = (open: boolean) => change('new', open ? '1' : null);
   return [allowed && params.get('new') === '1', set];
 };
 
-/* When each room was last read. Kept per browser, not in the shared data. */
-const READ_KEY = 'onboad.read.v1';
-type ReadMarks = Record<string, string>;
-const marks = (): ReadMarks => {
-  try {
-    return JSON.parse(window.localStorage.getItem(READ_KEY) ?? '{}') as ReadMarks;
-  } catch {
-    return {};
-  }
-};
+export interface SampleAlerts {
+  messages: number;
+  notifications: Array<{ id: string; title: string; body: string; link: string; at: string; read: boolean; ruleId?: string }>;
+}
 
-export const markRoomRead = (key: string, at: string) => {
-  const all = marks();
-  if ((all[key] ?? '') >= at) return;
-  try {
-    window.localStorage.setItem(READ_KEY, JSON.stringify({ ...all, [key]: at }));
-  } catch {
-    // Nothing to do: the badge simply stays.
-  }
-  window.dispatchEvent(new Event('onboad:read'));
-};
-
-/** Unread chat and notification counts for the badges. */
-export const useUnread = () => {
-  const { view, me, org } = useWorkspace();
-  const [read, setRead] = useState<ReadMarks>(marks);
+/** Chat and the bell are not in the backend yet, so only the sample site has them. */
+export const useSampleAlerts = (): SampleAlerts => {
+  const { at } = useWorkspace();
+  const { data } = useApi<SampleAlerts>(SAMPLE ? at('/sample-alerts') : null);
   useEffect(() => {
-    const refresh = () => setRead(marks());
-    window.addEventListener('onboad:read', refresh);
-    return () => window.removeEventListener('onboad:read', refresh);
+    if (!SAMPLE) return;
+    const again = () => void refresh('/sample-alerts');
+    window.addEventListener('onboad:read', again);
+    return () => window.removeEventListener('onboad:read', again);
   }, []);
-
-  return useMemo(() => {
-    const rooms = new Map<ID, number>();
-    // Answering a chat means you have read what came before.
-    const answered = new Map<ID, string>();
-    for (const message of view.messages) {
-      if (message.authorId === me.id && message.at > (answered.get(message.conversationId) ?? '')) answered.set(message.conversationId, message.at);
-    }
-    for (const message of view.messages) {
-      if (message.authorId === me.id || message.deleted) continue;
-      // Anything from before the last two days of sample chat counts as read.
-      const since = read[`${org}:${me.id}:${message.conversationId}`] ?? '2026-12-23T00:00:00Z';
-      if (message.at > since && message.at > (answered.get(message.conversationId) ?? '')) rooms.set(message.conversationId, (rooms.get(message.conversationId) ?? 0) + 1);
-    }
-    return {
-      rooms,
-      messages: Array.from(rooms.values()).reduce((a, b) => a + b, 0),
-      notifications: view.notifications.filter((n) => !n.read).length,
-    };
-  }, [view.messages, view.notifications, me.id, org, read]);
+  return data ?? { messages: 0, notifications: [] };
 };
+
+/** What someone types, once they pause. */
+export const useSettled = (value: string, ms = 300): string => {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+};
+
+/** One key for each time a form opens, so pressing twice saves once. */
+export const useFormKey = (open: boolean): string => {
+  const [key, setKey] = useState(() => newKey());
+  useEffect(() => {
+    if (open) setKey(newKey());
+  }, [open]);
+  return key;
+};
+
+const newKey = (): string =>
+  typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 export const useIsPhone = () => {
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);

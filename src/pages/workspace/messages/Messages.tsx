@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Forward, Info, Lock, MessageCircle, Plus, Search, ShieldCheck, X } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { Attachment, AttachmentKind, Conversation, Message } from '../../../types/workspace';
 import { roomMembers, teamVisibility } from '../../../lib/access';
 import { decideShare, notify } from '../../../lib/actions';
 import { clock, day, localDate, patch, plural, relativeDay, today, uid } from '../../../lib/format';
-import { markRoomRead, useCreateFlag, useOrgPath, useUnread } from '../../../lib/hooks';
+import { useCreateFlag, useOrgPath } from '../../../lib/hooks';
+import { markRoomRead, readMarks, unreadRooms } from '../../../lib/unread';
 import { AttachmentView, MessageItem } from '../../../components/messages/MessageItem';
 import { Composer, draftFor } from '../../../components/messages/Composer';
 import { ShareDialog } from '../../../components/messages/ShareDialog';
@@ -29,8 +30,8 @@ const Messages: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { to } = useOrgPath();
-  const { view, me, org, act, personName } = useWorkspace();
-  const unread = useUnread();
+  const { view, me, org, act, personName } = useSample();
+  const unread = unreadRooms(view, me.id, org, readMarks());
   const [find, setFind] = useState('');
   const [starting, setStarting] = useCreateFlag();
   const [side, setSide] = useState<'none' | 'info' | 'search' | 'thread'>('none');
@@ -49,6 +50,7 @@ const Messages: React.FC = () => {
   const end = useRef<HTMLDivElement>(null);
   const target = params.get('m') ?? '';
   const withId = params.get('with');
+  const withTeam = params.get('team');
 
   const other = (c: Conversation) => c.memberIds.find((id) => id !== me.id) ?? me.id;
   const title = (c: Conversation) => (c.kind === 'dm' ? personName(other(c)) : c.name);
@@ -78,6 +80,14 @@ const Messages: React.FC = () => {
     // Runs once for each link followed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [withId]);
+
+  // `?team=` comes from the teams page, which does not know the rooms.
+  useEffect(() => {
+    const found = withTeam && view.conversations.find((c) => c.teamId === withTeam);
+    if (found) openRoom(found.id);
+    // Runs once for each link followed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [withTeam]);
 
   const all = useMemo(() => view.messages.filter((m) => m.conversationId === roomId).sort((a, b) => a.at.localeCompare(b.at)), [view.messages, roomId]);
   const top = all.filter((m) => !m.parentId);
@@ -141,7 +151,7 @@ const Messages: React.FC = () => {
 
   const roomRow = (c: Conversation) => {
     const last = lastOf.get(c.id);
-    const count = c.id === roomId ? 0 : unread.rooms.get(c.id) ?? 0;
+    const count = c.id === roomId ? 0 : unread.get(c.id) ?? 0;
     const draft = c.id !== roomId && draftFor(`${org}:${me.id}:${c.id}`);
     return (
       <li key={c.id}>

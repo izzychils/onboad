@@ -1719,3 +1719,124 @@ body:has([data-dialog]) .ob-toasts {
     background: #fff !important;
   }
 }
+
+/* ------------------------------------------------- answers from the backend */
+
+.ob-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.ob-skeleton.is-row {
+  height: 54px;
+  margin-bottom: 0.6rem;
+}
+
+.ob-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+}
+
+.ob-panel-action { margin: 1rem 0 0; }
+
+.ob-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.ob-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ob-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ob-check input {
+  width: 17px;
+  height: 17px;
+  margin-top: 0.1rem;
+  accent-color: var(--ink);
+}
+
+.ob-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.ob-setup > .ob-field,
+.ob-setup > [role='alert'] { width: 100%; }
+
+.ob-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.ob-scan img {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.ob-scan ol {
+  display: grid;
+  flex: 1 1 15rem;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  list-style: decimal;
+  color: var(--ink-2);
+}
+
+.ob-details summary {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ob-details code,
+.ob-codes code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.ob-codes {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 1rem 1rem 1rem 2.2rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.ob-only-phone { display: none; }
+
+@media (max-width: 760px) {
+  .ob-only-phone { display: inline-flex; }
+}
+
+/* A second heading inside a panel or a dialog. */
+.ob-subhead {
+  margin: 1.4rem 0 0.8rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}

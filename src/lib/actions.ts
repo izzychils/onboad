@@ -1,4 +1,5 @@
-import { ActionError, type ActionContext } from '../context/WorkspaceContext';
+import type { ActionContext } from '../context/SampleContext';
+import { ActionError } from './api/client';
 import type { ExpenseRequest, ForwardedSnapshot, HistoryItem, ID, Invoice, Message, PayrollPayment, TaskStatus, TenantData, Transaction, WorkTask } from '../types/workspace';
 import { invoiceState, paidByInvoice, payDue, postingProblems, signedAmount } from './finance';
 import { localDate, money, patch, quarterOf, today, uid } from './format';

@@ -33,24 +33,27 @@ const Legend: React.FC<{ series: Series[] }> = ({ series }) =>
     </div>
   ) : null;
 
+/* A table ignores a width of 1px, so the box around it does the hiding. */
 const HiddenTable: React.FC<{ title: string; labels: string[]; series: Series[]; format: (v: number) => string }> = ({ title, labels, series, format }) => (
-  <table className="ob-sr">
-    <caption>{title}</caption>
-    <thead>
-      <tr>
-        <th>Period</th>
-        {series.map((s) => <th key={s.id}>{s.label}</th>)}
-      </tr>
-    </thead>
-    <tbody>
-      {labels.map((label, i) => (
-        <tr key={label}>
-          <th>{label}</th>
-          {series.map((s) => <td key={s.id}>{format(s.values[i])}</td>)}
+  <div className="ob-sr">
+    <table>
+      <caption>{title}</caption>
+      <thead>
+        <tr>
+          <th>Period</th>
+          {series.map((s) => <th key={s.id}>{s.label}</th>)}
         </tr>
-      ))}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {labels.map((label, i) => (
+          <tr key={label}>
+            <th>{label}</th>
+            {series.map((s) => <td key={s.id}>{format(s.values[i])}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 );
 
 /** Grouped columns. Values below zero hang under the baseline. */

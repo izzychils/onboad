@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AtSign, Mic, Paperclip, Send, Smile, Square, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useSample } from '../../context/SampleContext';
 import type { Attachment, Member } from '../../types/workspace';
 import { fileSize, seconds, uid } from '../../lib/format';
 import { Popover } from '../shell/Popover';
@@ -53,7 +53,7 @@ interface ComposerProps {
 }
 
 export const Composer: React.FC<ComposerProps> = ({ draftKey, people, placeholder, onSend, small }) => {
-  const { me } = useWorkspace();
+  const { me } = useSample();
   const toast = useToast();
   const [text, setText] = useState(() => draftFor(draftKey));
   const [files, setFiles] = useState<Attachment[]>([]);

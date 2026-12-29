@@ -125,7 +125,9 @@ export const readRows = (
   accountId: string,
   known: Set<string>
 ): ParsedRow[] => {
-  const seen = new Set(known);
+  // Two equal charges on one day are both real, so the second one gets its own
+  // identity. Importing the same file again still finds both.
+  const times = new Map<string, number>();
   const at = (row: string[], field: ImportField) => {
     const index = mapping[field];
     return index === undefined ? '' : (row[index] ?? '');
@@ -153,9 +155,11 @@ export const readRows = (
     if (amount === null && problems.length === 0) problems.push('No amount');
     if (amount === 0) problems.push('Amount is zero');
 
-    const key = fingerprint(accountId, date ?? '', amount ?? 0, reference, narration);
-    const duplicate = problems.length === 0 && seen.has(key);
-    if (problems.length === 0) seen.add(key);
+    const same = fingerprint(accountId, date ?? '', amount ?? 0, reference, narration);
+    const nth = (times.get(same) ?? 0) + 1;
+    if (problems.length === 0) times.set(same, nth);
+    const key = nth === 1 ? same : `${same}|${nth}`;
+    const duplicate = problems.length === 0 && known.has(key);
 
     return {
       line: i + 2,

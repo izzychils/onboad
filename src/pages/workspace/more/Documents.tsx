@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, FileSpreadsheet, FileText, Film, Folder, FolderOpen, FolderPlus, Image as ImageIcon, Lock, Presentation, RotateCcw, Trash2, Upload } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { AccessRole, Cabinet, FileDoc } from '../../../types/workspace';
 import { ROLE_LABEL } from '../../../lib/access';
 import { dateTime, day, fileSize, patch, plural, relativeDay, uid } from '../../../lib/format';
@@ -22,7 +22,7 @@ const LINK_PATH = { customer: 'customers/', task: 'work/tasks?open=', contract: 
 
 const Documents: React.FC = () => {
   const { cabinetId = '' } = useParams();
-  const { view, me, can, act, personName } = useWorkspace();
+  const { view, me, can, act, personName } = useSample();
   const go = useOrgNavigate();
   const { to } = useOrgPath();
   const bin = cabinetId === 'bin';

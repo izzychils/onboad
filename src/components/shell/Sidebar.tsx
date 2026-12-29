@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { useOrgNavigate, useOrgPath, useUnread } from '../../lib/hooks';
-import { scorecard } from '../../lib/goals';
+import { useApi } from '../../lib/api/query';
+import { useOrgNavigate, useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import type { GoalsPage } from '../../types/api';
 import { percent, quarterLabel } from '../../lib/format';
 import { Avatar } from '../ui/kit';
 import { groupFor, leafFor, navFor } from './nav';
@@ -14,7 +15,7 @@ const spring = { type: 'spring', stiffness: 460, damping: 38 } as const;
 
 /** Company name at the top. Switching reloads every screen for that company. */
 export const CompanySwitcher: React.FC<{ compact?: boolean }> = ({ compact }) => {
-  const { org, companies, view } = useWorkspace();
+  const { org, companies, company: current } = useWorkspace();
   const go = useOrgNavigate();
   return (
     <Popover
@@ -22,13 +23,13 @@ export const CompanySwitcher: React.FC<{ compact?: boolean }> = ({ compact }) =>
       align="start"
       width={240}
       button={({ open, toggle }) => (
-        <button type="button" className="ob-company" onClick={toggle} aria-expanded={open} aria-label={`Company: ${view.org.name}. Switch company`} title={compact ? view.org.name : undefined}>
+        <button type="button" className="ob-company" onClick={toggle} aria-expanded={open} aria-label={`Company: ${current.name}. Switch company`} title={compact ? current.name : undefined}>
           <img src="/logo.jpg" alt="" />
           {!compact && (
             <>
               <span>
                 <strong>Onboad</strong>
-                <small>{view.org.name}</small>
+                <small>{current.name}</small>
               </span>
               <ChevronsUpDown size={15} aria-hidden />
             </>
@@ -41,19 +42,20 @@ export const CompanySwitcher: React.FC<{ compact?: boolean }> = ({ compact }) =>
           <p className="ob-menu-label">Your companies</p>
           {companies.map((company) => (
             <button
-              key={company.id}
+              key={company.slug}
               type="button"
               className="ob-menu-item"
               onClick={() => {
                 close();
-                if (company.id !== org) go('home', company.id);
+                if (company.slug !== org) go('home', company.slug);
               }}
             >
               <Avatar name={company.name} size="sm" title={false} />
               {company.name}
-              {company.id === org && <Check size={15} />}
+              {company.slug === org && <Check size={15} />}
             </button>
           ))}
+          <Link className="ob-menu-item" to="/create-company" onClick={close}><Plus size={16} aria-hidden /> Create another company</Link>
         </>
       )}
     </Popover>
@@ -61,16 +63,16 @@ export const CompanySwitcher: React.FC<{ compact?: boolean }> = ({ compact }) =>
 };
 
 const Sidebar: React.FC = () => {
-  const { can, prefs, setPrefs, view, filters } = useWorkspace();
+  const { can, prefs, setPrefs, at, filters } = useWorkspace();
   const { path, to } = useOrgPath();
-  const unread = useUnread();
+  const alerts = useSampleAlerts();
   const collapsed = prefs.collapsed;
   const groups = navFor(can);
   const activeLeaf = leafFor(path);
   const activeGroup = groupFor(path);
   const openId = prefs.openGroup || activeGroup?.id;
 
-  const card = useMemo(() => scorecard(view.goals.filter((goal) => goal.quarter === filters.quarter)), [view.goals, filters.quarter]);
+  const card = useApi<GoalsPage>(at(`/goals?quarter=${filters.quarter}`), { keep: true }).data?.scores.all;
 
   return (
     <aside className={`ob-sidebar ${collapsed ? 'is-collapsed' : ''}`} aria-label="Main">
@@ -83,7 +85,7 @@ const Sidebar: React.FC = () => {
           const Icon = group.icon;
           const active = group.id === activeGroup?.id;
           const open = !collapsed && openId === group.id && group.children.length > 1;
-          const count = group.id === 'messages' ? unread.messages : 0;
+          const count = group.id === 'messages' ? alerts.messages : 0;
           return (
             <div key={group.id} className="ob-nav-group">
               <div className={`ob-nav-item ${active ? 'is-active' : ''}`}>
@@ -121,7 +123,7 @@ const Sidebar: React.FC = () => {
       </nav>
 
       <div className="ob-sidebar-foot">
-        {!collapsed && card.committed > 0 && (
+        {!collapsed && card && card.committed > 0 && (
           <Link to={to('work/goals')} className="ob-foot-goal">
             <span>
               {quarterLabel(filters.quarter)} goals <strong>{percent(card.successRate)}</strong>

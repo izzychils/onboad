@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import type { OnboardingPhase, OnboardingPlan, OnboardingTask } from '../../types/workspace';
+import { call } from '../../lib/api/client';
+import type { OnboardingPhase, OnboardingPlan, OnboardingStep } from '../../types/api';
 import { dayShort, relativeDay, today } from '../../lib/format';
+import { useAct } from '../ui/forms';
 import { Avatar, Group, Pill, Row, RowList, Tick } from '../ui/kit';
 
 export const PHASES: OnboardingPhase[] = ['Before day 1', 'Week 1', 'Week 2', 'First month'];
@@ -13,29 +15,23 @@ export const planProgress = (plan: OnboardingPlan) => {
   return { done, total: plan.tasks.length, share: plan.tasks.length ? done / plan.tasks.length : 0, late };
 };
 
-export const useOnboardingTick = () => {
-  const { act } = useWorkspace();
-  return (plan: OnboardingPlan, task: OnboardingTask) =>
-    act(
-      task.done ? 'Reopened an onboarding step' : 'Finished an onboarding step',
-      task.title,
-      (data) => ({
-        ...data,
-        onboarding: data.onboarding.map((p) => (p.memberId === plan.memberId ? { ...p, tasks: p.tasks.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)) } : p)),
-      })
-    );
-};
-
 /** The checklist from the landing page, with real ticks. */
 export const OnboardingChecklist: React.FC<{ plan: OnboardingPlan; phases?: OnboardingPhase[] }> = ({ plan, phases = PHASES }) => {
-  const { me, can } = useWorkspace();
-  const tick = useOnboardingTick();
-  // New hires tick their own steps. HR and managers can tick any of them.
-  const mayTick = (task: OnboardingTask) => can('people.manage') || can('work.all') || (plan.memberId === me.id && task.owner === 'New hire');
+  const { at } = useWorkspace();
+  const { act } = useAct({ many: true });
+  // A step shows its tick at once and loses it again if the save is refused.
+  const [ticked, setTicked] = useState<Record<string, { from: OnboardingStep; done: boolean }>>({});
+  const isDone = (step: OnboardingStep) => (ticked[step.id]?.from === step ? ticked[step.id].done : step.done);
+  const tick = async (step: OnboardingStep) => {
+    const done = !isDone(step);
+    setTicked((prev) => ({ ...prev, [step.id]: { from: step, done } }));
+    const saved = await act(() => call('PUT', at(`/onboarding/tasks/${step.id}/done`), { done }), '');
+    if (!saved) setTicked(({ [step.id]: _refused, ...rest }) => rest);
+  };
   return (
     <motion.div key={plan.memberId} initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.04 } } }}>
       {phases.map((phase) => {
-        const tasks = plan.tasks.filter((t) => t.phase === phase);
+        const tasks = plan.tasks.filter((t) => t.phase === phase).map((step) => ({ step, ...step, done: isDone(step) }));
         if (tasks.length === 0) return null;
         return (
           <Group key={phase} label={phase} count={tasks.filter((t) => !t.done).length || undefined}>
@@ -44,7 +40,7 @@ export const OnboardingChecklist: React.FC<{ plan: OnboardingPlan; phases?: Onbo
                 <Row
                   key={task.id}
                   done={task.done}
-                  lead={<Tick checked={task.done} label={task.title} onChange={mayTick(task) ? () => tick(plan, task) : undefined} />}
+                  lead={<Tick checked={task.done} label={task.title} onChange={task.canTick ? () => void tick(task.step) : undefined} />}
                   title={task.title}
                   detail={task.done ? undefined : task.description}
                   end={
@@ -65,7 +61,7 @@ export const OnboardingChecklist: React.FC<{ plan: OnboardingPlan; phases?: Onbo
 
 /** One button per new hire, showing how far along each of them is. */
 export const CohortPicker: React.FC<{ plans: OnboardingPlan[]; value: string; onChange: (id: string) => void }> = ({ plans, value, onChange }) => {
-  const { personName } = useWorkspace();
+  const { person, personName } = useWorkspace();
   return (
     <div className="ob-cohort" role="group" aria-label="New hires">
       {plans.map((plan) => {
@@ -74,7 +70,7 @@ export const CohortPicker: React.FC<{ plans: OnboardingPlan[]; value: string; on
         return (
           <button key={plan.memberId} type="button" aria-pressed={on} className={on ? 'is-active' : ''} onClick={() => onChange(plan.memberId)}>
             {on && <motion.span layoutId="cohort-pick" className="ob-cohort-ring" transition={{ type: 'spring', stiffness: 460, damping: 36 }} />}
-            <Avatar name={personName(plan.memberId)} size="sm" title={false} />
+            <Avatar name={personName(plan.memberId)} photo={person(plan.memberId)?.photo} size="sm" title={false} />
             <span>{personName(plan.memberId).split(' ')[0]}</span>
             <em>{Math.round(share * 100)}%</em>
           </button>

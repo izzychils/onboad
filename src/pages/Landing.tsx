@@ -490,7 +490,7 @@ const Landing: React.FC = () => {
           </div>
 
           <div className="lp-nav-right">
-            <Link to="/signup" className="nav-cta">
+            <Link to="/sign-up" className="nav-cta">
               Get started free
               <ArrowRight size={16} />
             </Link>
@@ -556,7 +556,7 @@ const Landing: React.FC = () => {
 
                   <div className="mobile-menu-cta">
                     <Link
-                      to="/signup"
+                      to="/sign-up"
                       className="mobile-btn-primary"
                       onClick={() => setMobileOpen(false)}
                     >
@@ -600,7 +600,7 @@ const Landing: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.22 }}
           >
-            <Link to="/signup" className="btn-ink">
+            <Link to="/sign-up" className="btn-ink">
               Start onboarding free
               <ArrowRight size={19} />
             </Link>
@@ -905,7 +905,7 @@ const Landing: React.FC = () => {
           in one connected place.
         </motion.p>
         <div className="imagine-cta">
-          <Link to="/signup" className="btn-ink">
+          <Link to="/sign-up" className="btn-ink">
             Get started: it is free
             <ArrowRight size={18} />
           </Link>
@@ -1055,7 +1055,7 @@ const Landing: React.FC = () => {
             team, keep the templates even if you leave.
           </p>
           <div className="cta-actions">
-            <Link to="/signup" className="btn-white">
+            <Link to="/sign-up" className="btn-white">
               Start onboarding free
               <ArrowRight size={18} />
             </Link>

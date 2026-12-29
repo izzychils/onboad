@@ -1,114 +1,134 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, BarChart3, CheckSquare, ClipboardCheck, Kanban, ListChecks, Plus, Sparkle } from 'lucide-react';
+import { ArrowRight, BarChart3, CheckSquare, ClipboardCheck, Kanban, ListChecks, Megaphone, Plus, Sparkle } from 'lucide-react';
 import { useWorkspace } from '../../../context/WorkspaceContext';
-import { approvalsFor, moveTask } from '../../../lib/actions';
-import { invoiceState, profitAndLoss } from '../../../lib/finance';
-import { addDays, dayShort, localDate, money, moneyShort, monthShort, percent, plural, quarterLabel, quarterMonths, quarterOf, relativeDay, shiftQuarter, today } from '../../../lib/format';
-import { OUTCOME_LABEL, attainment, outcomeOf, scorecard } from '../../../lib/goals';
+import { call, query } from '../../../lib/api/client';
+import { useApi } from '../../../lib/api/query';
+import type { Approvals, GoalsPage, Home, OnboardingPlan, Overview, Project, Task } from '../../../types/api';
+import { dayShort, hourNow, money, moneyShort, monthShort, percent, plural, quarterLabel, relativeDay, today } from '../../../lib/format';
 import { useOrgPath } from '../../../lib/hooks';
-import { AvatarStack, Badge, Button, Empty, Group, LinkButton, Meter, Page, Panel, Pill, Row, RowList, Stat, Stats, Tick, rise, useParam } from '../../../components/ui/kit';
+import { FormDialog, Waiting, useForm } from '../../../components/ui/forms';
+import { AvatarStack, Button, Empty, Field, Group, Input, LinkButton, Meter, Page, Panel, Pill, Row, RowList, Stat, Stats, TextArea, Tick, rise, useParam } from '../../../components/ui/kit';
 import { Bars, Columns } from '../../../components/ui/charts';
 import { CohortPicker, OnboardingChecklist, planProgress } from '../../../components/work/OnboardingParts';
 import { DueText, TaskBoard, TaskDrawer, TaskForm, useTaskMove } from '../../../components/work/TaskParts';
+import { OutcomeBadge } from '../work/Goals';
 import { ApprovalRows } from './ApprovalRows';
 
 type ViewId = 'day' | 'onboarding' | 'board' | 'numbers';
 
 const greeting = () => {
-  const hour = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }));
+  const hour = hourNow();
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 };
 
+const unique = (names: string[]) => names.filter((name, i, all) => all.indexOf(name) === i);
+
+const Announce: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+  const { at } = useWorkspace();
+  const form = useForm();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const save = async () => {
+    if (!title.trim() || !body.trim()) return form.refuse('Give it a title and a message.', title.trim() ? 'body' : 'title');
+    if (!(await form.submit(() => call('POST', at('/announcements'), { title: title.trim(), body: body.trim() })))) return;
+    setTitle('');
+    setBody('');
+    onClose();
+  };
+  return (
+    <FormDialog open={open} onClose={onClose} title="Post an announcement" note="Everyone in the company sees the newest two on their home page." form={form} save="Post it" onSave={() => void save()}>
+      <div className="ob-form">
+        <Field label="Title" wide error={form.errorOf('title')}><Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Message" wide error={form.errorOf('body')}><TextArea value={body} maxLength={2000} onChange={(e) => setBody(e.target.value)} /></Field>
+      </div>
+    </FormDialog>
+  );
+};
+
 const Today: React.FC = () => {
-  const { view, me, can, ledger, bankOf, paid, filters, personName, act, inUnit } = useWorkspace();
+  const { at, me, can, company, person, personName, filters, unitFilter, announcements } = useWorkspace();
   const { to } = useOrgPath();
   const [openTask, setOpenTask] = useParam('open');
+  const [view, setView] = useParam('view', 'day');
   const [adding, setAdding] = useState(false);
-  const { move, dialog } = useTaskMove();
+  const [posting, setPosting] = useState(false);
+  const [hire, setHire] = useState('');
+  const { move, placed, dialog } = useTaskMove();
   const now = today();
-  const tasks = useMemo(() => view.tasks.filter((t) => inUnit(t.unitId)), [view.tasks, inUnit]);
-  const approvals = approvalsFor(view, { me, can });
+
+  const home = useApi<Home>(at('/home'));
+  const approvals = useApi<Approvals>(home.data?.waitingForYou ? at('/approvals') : null).data?.waiting ?? [];
+  const board = useApi<Task[]>(at(`/tasks${query({ unit: unitFilter })}`), { keep: true });
+  const plans = useApi<OnboardingPlan[]>(at('/onboarding')).data ?? [];
+  const goalsPage = useApi<GoalsPage>(at(`/goals?quarter=${filters.quarter}`)).data;
+  const overview = useApi<Overview>(can('finance.overview') ? at(`/reports/overview${query({ quarter: filters.quarter, unit: unitFilter })}`) : null, { keep: true }).data;
+  const projects = useApi<Project[]>(at('/projects')).data ?? [];
 
   /* ---------------------------------------------------------- my day */
-  const mine = tasks.filter((t) => t.assigneeId === me.id && (t.status !== 'Done' || (t.completedAt && localDate(t.completedAt) === now)));
-  const open = mine.filter((t) => t.status !== 'Done');
-  const late = open.filter((t) => t.due < now);
-  const weekEnd = addDays(now, 7);
+  const late = placed(home.data?.late ?? []);
+  const dueToday = placed(home.data?.dueToday ?? []);
+  const next = placed(home.data?.next ?? []);
+  const open = [...late, ...dueToday, ...next].filter((t) => t.status !== 'Done');
   const dayGroups = [
-    { label: 'Overdue', rows: mine.filter((t) => t.due < now) },
-    { label: 'Today', rows: mine.filter((t) => t.due === now) },
-    { label: 'This week', rows: mine.filter((t) => t.due > now && t.due <= weekEnd) },
-    { label: 'Later', rows: mine.filter((t) => t.due > weekEnd) },
+    { label: 'Overdue', rows: late },
+    { label: 'Today', rows: dueToday },
+    { label: 'Coming up', rows: next },
   ].filter((group) => group.rows.length > 0);
+  const waiting = home.data?.waitingForYou ?? 0;
 
-  /* ------------------------------------------------------- onboarding */
-  const plans = view.onboarding;
+  /* ------------------------------------------------------ everything else */
   const own = plans.find((p) => p.memberId === me.id);
-  const [hire, setHire] = useState(own?.memberId ?? plans[0]?.memberId ?? '');
-  const plan = plans.find((p) => p.memberId === hire);
-
-  /* ---------------------------------------------------------- numbers */
-  const goals = view.goals.filter((g) => g.quarter === filters.quarter && inUnit(g.unitId));
-  const card = scorecard(goals);
-  const inScope = (unitId: string) => inUnit(unitId);
-  const profitOf = (quarter: string) => profitAndLoss(ledger, view.accounts, (l) => quarterOf(l.date) === quarter && inScope(l.unitId));
-  const seesMoney = can('finance.overview');
-  const profit = seesMoney ? profitOf(filters.quarter) : null;
-  const before = seesMoney ? profitOf(shiftQuarter(filters.quarter, -1)) : null;
-  const overdue = view.invoices.filter((i) => inUnit(i.unitId)).map((i) => ({ i, s: invoiceState(i, paid) })).filter(({ s }) => s.status === 'Overdue');
-  const overdueValue = overdue.reduce((sum, { i, s }) => sum + Math.round(s.outstanding * i.fxRate), 0);
-  const cash = can('ledger.view') ? view.accounts.filter((a) => a.isBank).reduce((sum, a) => sum + Math.round(bankOf(a.id) * (a.openingRate ?? 1)), 0) : null;
-  const cases = view.tickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed' && inUnit(t.unitId));
-  const months = [...quarterMonths(shiftQuarter(filters.quarter, -1)), ...quarterMonths(filters.quarter)].filter((m) => m <= now.slice(0, 7));
-
-  const team = Array.from(new Set(tasks.map((t) => t.assigneeId))).map(personName);
+  const plan = plans.find((p) => p.memberId === hire) ?? own ?? plans[0];
+  const tasks = placed(board.data ?? []);
+  const goals = (goalsPage?.goals ?? []).filter((g) => filters.unitId === 'all' || !g.unitId || g.unitId === filters.unitId);
+  const score = goalsPage?.scores.all;
+  const blocked = tasks.filter((t) => t.status === 'Blocked').length;
+  const team = unique(tasks.flatMap((t) => (t.assigneeId ? [personName(t.assigneeId)] : [])));
+  const onlyMine = own && plans.length === 1;
 
   const views: Array<{ id: ViewId; title: string; icon: React.ElementType; text: string; show: boolean }> = [
     { id: 'day', title: 'Your day', icon: CheckSquare, text: 'What is yours to do, oldest first. Tick a row and it is done for everyone.', show: true },
-    { id: 'onboarding', title: own && plans.length === 1 ? 'Your onboarding' : 'Onboarding checklists', icon: ListChecks, text: 'Who does what before day one and after. Every row has an owner.', show: plans.length > 0 },
+    { id: 'onboarding', title: onlyMine ? 'Your onboarding' : 'Onboarding checklists', icon: ListChecks, text: 'Who does what before day one and after. Every row has an owner.', show: plans.length > 0 },
     { id: 'board', title: 'Task board', icon: Kanban, text: 'Drag a card to move it. Blocked cards say what they are waiting for.', show: tasks.length > 0 },
-    { id: 'numbers', title: 'Reports and goals', icon: BarChart3, text: seesMoney ? 'Money in, money spent and the goals you promised this quarter.' : 'How far along each goal is this quarter.', show: true },
+    { id: 'numbers', title: 'Reports and goals', icon: BarChart3, text: overview ? 'Money in, money spent and the goals you promised this quarter.' : 'How far along each goal is this quarter.', show: Boolean(overview) || goals.length > 0 },
   ];
-  const [at, setAt] = useParam('view', 'day');
-  const active = views.find((v) => v.id === at && v.show) ?? views[0];
+  const active = views.find((v) => v.id === view && v.show) ?? views[0];
 
   const head: Record<ViewId, { title: string; note: string; names: string[] }> = {
-    day: { title: `${me.name.split(' ')[0]}'s day, ${dayShort(now)}`, note: `${plural(open.length, 'task')}, ${late.length} late, ${plural(approvals.length, 'approval')}`, names: Array.from(new Set(open.flatMap((t) => [t.createdBy, t.reviewerId ?? t.createdBy]))).map(personName) },
-    onboarding: { title: plan ? `${personName(plan.memberId)}, started ${dayShort(view.members.find((m) => m.id === plan.memberId)?.startDate ?? now)}` : '', note: `${plural(plans.length, 'person', 'people')}, ${plans.reduce((n, p) => n + p.tasks.length, 0)} steps, 4 owners`, names: plans.flatMap((p) => [personName(p.memberId), personName(p.buddyId)]).filter((n, i, all) => all.indexOf(n) === i) },
-    board: { title: 'Open work', note: `${plural(team.length, 'person', 'people')}, ${plural(tasks.filter((t) => t.status !== 'Done').length, 'task')}, ${tasks.filter((t) => t.status === 'Blocked').length} blocked`, names: team },
-    numbers: { title: `${quarterLabel(filters.quarter)} so far`, note: `${card.achieved} of ${card.committed} goals achieved`, names: Array.from(new Set(goals.map((g) => g.ownerId))).map(personName) },
+    day: { title: `${me.name.split(' ')[0]}'s day, ${dayShort(now)}`, note: `${plural(open.length, 'task')}, ${late.length} late, ${plural(waiting, 'approval')}`, names: unique(open.flatMap((t) => [t.createdBy, t.reviewerId].filter(Boolean).map(personName))) },
+    onboarding: { title: plan ? `${personName(plan.memberId)}, ${person(plan.memberId)?.startDate ? `started ${dayShort(person(plan.memberId)?.startDate as string)}` : 'no start day yet'}` : '', note: `${plural(plans.length, 'person', 'people')}, ${plans.reduce((n, p) => n + p.tasks.length, 0)} steps`, names: unique(plans.flatMap((p) => [p.memberId, p.buddyId].filter(Boolean).map(personName))) },
+    board: { title: 'Open work', note: `${plural(team.length, 'person', 'people')}, ${plural(tasks.filter((t) => t.status !== 'Done').length, 'task')}, ${blocked} blocked`, names: team },
+    numbers: { title: `${quarterLabel(filters.quarter)} so far`, note: score ? `${score.achieved} of ${score.committed} goals achieved` : '', names: unique(goals.map((g) => personName(g.ownerId))) },
   };
 
+  const before = overview?.before.revenue;
   const tiles = [
-    cash !== null && <Stat key="cash" label="Cash in the bank" value={moneyShort(cash)} note="Every account, today" to={to('finance')} />,
-    profit && before && <Stat key="rev" label="Revenue" value={moneyShort(profit.revenue)} delta={before.revenue ? profit.revenue / before.revenue - 1 : null} note={before.revenue ? `against ${quarterLabel(shiftQuarter(filters.quarter, -1))}` : `Earned in ${quarterLabel(filters.quarter)}`} to={to(can('reports.finance') ? 'finance/reports' : 'finance')} />,
-    profit && <Stat key="op" label="Operating profit" value={moneyShort(profit.operatingProfit)} note={`${percent(profit.operatingMargin)} margin`} to={to('finance')} />,
-    can('invoice.view') && <Stat key="late" label="Overdue from customers" value={moneyShort(overdueValue)} note={plural(overdue.length, 'invoice')} to={to('finance/invoices?status=Overdue')} />,
-    can('support.view') && <Stat key="cases" label="Open support cases" value={String(cases.length)} note={`${cases.filter((c) => c.slaDue.slice(0, 10) <= now).length} due today or late`} to={to('support')} />,
-    <Stat key="tasks" label="Your open tasks" value={String(open.length)} note={late.length ? `${late.length} late` : 'None late'} to={to('work/tasks')} />,
-    <Stat key="goals" label="Goals achieved" value={percent(card.successRate)} note={`${card.achieved} of ${card.committed} this quarter`} to={to('work/goals')} />,
-    plans.length > 0 && <Stat key="ob" label={own && plans.length === 1 ? 'Your onboarding' : 'Onboarding on track'} value={own && plans.length === 1 ? percent(planProgress(own).share) : `${plans.filter((p) => planProgress(p).late === 0).length} of ${plans.length}`} note={own && plans.length === 1 ? `${planProgress(own).done} of ${planProgress(own).total} steps` : 'people with nothing late'} to={to('work/onboarding')} />,
+    overview && overview.cash !== null && <Stat key="cash" label="Cash in the bank" value={moneyShort(overview.cash)} note="Every account, today" to={to('finance')} />,
+    overview && <Stat key="rev" label="Revenue" value={moneyShort(overview.totals.revenue)} delta={before ? overview.totals.revenue / before - 1 : null} note={before ? `against ${quarterLabel(overview.comparedWith)}` : `Earned in ${quarterLabel(overview.quarter)}`} to={to(can('reports.finance') ? 'finance/reports' : 'finance')} />,
+    overview && <Stat key="op" label="Operating profit" value={moneyShort(overview.totals.operatingProfit)} note={`${percent(overview.totals.operatingMargin)} margin`} to={to('finance')} />,
+    home.data && home.data.lateInvoices !== null && <Stat key="late" label="Late invoices" value={String(home.data.lateInvoices)} note={home.data.lateInvoices ? 'Customers to chase' : 'Everyone is on time'} to={to('finance/invoices?status=Overdue')} />,
+    home.data && <Stat key="wait" label="Waiting for you" value={String(waiting)} note={waiting ? 'Your yes or no' : 'Nothing to decide'} to={to('home/approvals')} />,
+    home.data && <Stat key="tasks" label="Your open tasks" value={String(open.length)} note={late.length ? `${late.length} late` : 'None late'} to={to('work/tasks?who=mine')} />,
+    score && <Stat key="goals" label="Goals achieved" value={percent(score.successRate)} note={`${score.achieved} of ${score.committed} this quarter`} to={to('work/goals')} />,
+    plan && <Stat key="ob" label={onlyMine ? 'Your onboarding' : 'Onboarding on track'} value={onlyMine && own ? percent(planProgress(own).share) : `${plans.filter((p) => planProgress(p).late === 0).length} of ${plans.length}`} note={onlyMine && own ? `${planProgress(own).done} of ${planProgress(own).total} steps` : 'people with nothing late'} to={to('work/onboarding')} />,
   ].filter(Boolean).slice(0, 4);
 
-  const lead = [
-    approvals.length ? `${plural(approvals.length, 'thing')} waiting for your approval` : '',
-    late.length ? `${plural(late.length, 'task')} late` : '',
-  ].filter(Boolean).join(' and ');
+  const lead = [waiting ? `${plural(waiting, 'thing')} waiting for your approval` : '', late.length ? `${plural(late.length, 'task')} late` : ''].filter(Boolean).join(' and ');
 
   return (
     <Page
       title={`${greeting()}, ${me.name.split(' ')[0]}`}
-      lead={lead ? `You have ${lead}.` : 'Nothing is late and nobody is waiting on you.'}
+      lead={!home.data ? undefined : lead ? `You have ${lead}.` : 'Nothing is late and nobody is waiting on you.'}
       aside={
         <>
-          {approvals.length > 4 && <LinkButton to={to('home/approvals')} icon={ClipboardCheck}>All approvals</LinkButton>}
+          {waiting > 4 && <LinkButton to={to('home/approvals')} icon={ClipboardCheck}>All approvals</LinkButton>}
           <Button icon={Plus} onClick={() => setAdding(true)}>Add a task</Button>
         </>
       }
     >
-      <Stats>{tiles}</Stats>
+      {tiles.length > 0 ? <Stats key="ready">{tiles}</Stats> : !home.error && <div className="ob-stats" aria-hidden>{[0, 1, 2, 3].map((i) => <span key={i} className="ob-skeleton is-tile" />)}</div>}
 
       <motion.div className="ob-window" variants={rise}>
         <section className="ob-window-main" aria-label={active.title}>
@@ -122,44 +142,46 @@ const Today: React.FC = () => {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={active.id} className="ob-window-view" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
               {active.id === 'day' && (
-                dayGroups.length === 0 && approvals.length === 0 ? (
-                  <Empty icon={Sparkle} title="Your list is clear" action={<Button icon={Plus} onClick={() => setAdding(true)}>Add a task</Button>}>Tasks assigned to you will appear here, with the oldest first.</Empty>
-                ) : (
-                  <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.05 } } }}>
-                    {approvals.length > 0 && (
-                      <Group label="Needs your approval" count={approvals.length}>
-                        <ApprovalRows approvals={approvals.slice(0, 4)} />
-                      </Group>
-                    )}
-                    {dayGroups.map((group) => (
-                      <Group key={group.label} label={group.label} count={group.rows.filter((t) => t.status !== 'Done').length || undefined}>
-                        <RowList label={group.label}>
-                          {group.rows.sort((a, b) => a.due.localeCompare(b.due)).map((task) => (
-                            <Row
-                              key={task.id}
-                              done={task.status === 'Done'}
-                              lead={<Tick checked={task.status === 'Done'} label={`Finish ${task.title}`} onChange={() => (task.status === 'Done' ? move(task.id, 'Doing') : act('Finished a task', task.title, moveTask(task.id, 'Done')))} />}
-                              title={task.title}
-                              detail={view.projects.find((p) => p.id === task.projectId)?.name}
-                              onOpen={() => setOpenTask(task.id)}
-                              end={
-                                <>
-                                  <DueText task={task} />
-                                  <Pill>{task.status === 'Doing' || task.status === 'Ready' ? task.priority : task.status}</Pill>
-                                </>
-                              }
-                            />
-                          ))}
-                        </RowList>
-                      </Group>
-                    ))}
-                  </motion.div>
-                )
+                <Waiting of={home}>
+                  {dayGroups.length === 0 && waiting === 0 ? (
+                    <Empty icon={Sparkle} title="Your list is clear" action={<Button icon={Plus} onClick={() => setAdding(true)}>Add a task</Button>}>Tasks assigned to you will appear here, with the oldest first.</Empty>
+                  ) : (
+                    <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.05 } } }}>
+                      {approvals.length > 0 && (
+                        <Group label="Needs your approval" count={waiting}>
+                          <ApprovalRows items={approvals.slice(0, 4)} />
+                        </Group>
+                      )}
+                      {dayGroups.map((group) => (
+                        <Group key={group.label} label={group.label} count={group.rows.filter((t) => t.status !== 'Done').length || undefined}>
+                          <RowList label={group.label}>
+                            {group.rows.map((task) => (
+                              <Row
+                                key={task.id}
+                                done={task.status === 'Done'}
+                                lead={<Tick checked={task.status === 'Done'} label={`Finish ${task.title}`} onChange={task.status === 'Done' ? undefined : () => move(task, 'Done')} />}
+                                title={task.title}
+                                detail={projects.find((p) => p.id === task.projectId)?.name}
+                                onOpen={() => setOpenTask(task.id)}
+                                end={
+                                  <>
+                                    <DueText task={task} />
+                                    <Pill>{task.status === 'Doing' || task.status === 'Ready' ? task.priority : task.status}</Pill>
+                                  </>
+                                }
+                              />
+                            ))}
+                          </RowList>
+                        </Group>
+                      ))}
+                    </motion.div>
+                  )}
+                </Waiting>
               )}
 
               {active.id === 'onboarding' && plan && (
                 <>
-                  {plans.length > 1 && <CohortPicker plans={plans} value={hire} onChange={setHire} />}
+                  {plans.length > 1 && <CohortPicker plans={plans} value={plan.memberId} onChange={setHire} />}
                   <OnboardingChecklist plan={plan} phases={['Before day 1', 'Week 1']} />
                 </>
               )}
@@ -168,30 +190,25 @@ const Today: React.FC = () => {
 
               {active.id === 'numbers' && (
                 <div className="ob-numbers">
-                  {seesMoney ? (
+                  {overview ? (
                     <Columns
                       title="Revenue and costs by month"
-                      labels={months.map(monthShort)}
+                      labels={overview.months.map((m) => monthShort(m.month.slice(0, 7)))}
                       format={money}
                       axis={moneyShort}
                       height={250}
-                      series={(['Revenue', 'Costs'] as const).map((label) => ({
-                        id: label,
-                        label,
-                        color: label === 'Revenue' ? 'var(--series-ink)' : 'var(--series-amber)',
-                        values: months.map((m) => {
-                          const p = profitAndLoss(ledger, view.accounts, (l) => l.date.startsWith(m) && inScope(l.unitId));
-                          return label === 'Revenue' ? p.revenue : p.directCosts + p.expenses;
-                        }),
-                      }))}
+                      series={[
+                        { id: 'Revenue', label: 'Revenue', color: 'var(--series-ink)', values: overview.months.map((m) => m.revenue) },
+                        { id: 'Costs', label: 'Costs', color: 'var(--series-amber)', values: overview.months.map((m) => m.costs) },
+                      ]}
                     />
                   ) : (
-                    <Bars format={(v) => `${Math.round(v)}%`} max={100} rows={goals.slice(0, 6).map((g) => ({ id: g.id, label: g.title, value: attainment(g) * 100 }))} />
+                    <Bars format={(v) => `${Math.round(v)}%`} max={100} rows={goals.slice(0, 6).map((g) => ({ id: g.id, label: g.title, value: g.progress * 100 }))} />
                   )}
                   <div className="ob-kpis">
-                    <Link to={to('work/goals')}><strong>{percent(card.successRate)}</strong><span>Goals fully achieved</span></Link>
-                    <Link to={to('work/goals')}><strong>{percent(card.weighted)}</strong><span>Weighted progress</span></Link>
-                    <Link to={to('work/tasks?status=Blocked')}><strong>{tasks.filter((t) => t.status === 'Blocked').length}</strong><span>Blockers open now</span></Link>
+                    <Link to={to('work/goals')}><strong>{percent(score?.successRate ?? null)}</strong><span>Goals fully achieved</span></Link>
+                    <Link to={to('work/goals')}><strong>{percent(score?.weighted ?? null)}</strong><span>Weighted progress</span></Link>
+                    <Link to={to('work/tasks?status=Blocked')}><strong>{blocked}</strong><span>Blockers open now</span></Link>
                   </div>
                 </div>
               )}
@@ -203,7 +220,7 @@ const Today: React.FC = () => {
           {views.filter((v) => v.show).map((v) => {
             const on = v.id === active.id;
             return (
-              <motion.button key={v.id} type="button" layout="position" aria-pressed={on} className={`ob-case ${on ? 'is-active' : ''}`} onClick={() => setAt(v.id)}>
+              <motion.button key={v.id} type="button" layout="position" aria-pressed={on} className={`ob-case ${on ? 'is-active' : ''}`} onClick={() => setView(v.id)}>
                 <span className="ob-case-head">
                   <v.icon size={18} aria-hidden />
                   {v.title}
@@ -231,26 +248,33 @@ const Today: React.FC = () => {
               <p className="ob-muted">No goals set for {quarterLabel(filters.quarter)}.</p>
             ) : (
               <RowList>
-                {[...goals].filter((g) => outcomeOf(g) !== 'achieved').sort((a, b) => a.deadline.localeCompare(b.deadline) || attainment(a) - attainment(b)).slice(0, 4).map((goal) => (
-                  <Row key={goal.id} title={goal.title} detail={`${personName(goal.ownerId)}, ${relativeDay(goal.deadline).toLowerCase()}`} to={to(`work/goals?open=${goal.id}`)} end={<><Meter value={attainment(goal)} label={goal.title} /><Badge tone={outcomeOf(goal) === 'on_track' ? 'info' : undefined}>{OUTCOME_LABEL[outcomeOf(goal)]}</Badge></>} />
+                {[...goals].filter((g) => g.outcome !== 'achieved').sort((a, b) => a.deadline.localeCompare(b.deadline) || a.progress - b.progress).slice(0, 4).map((goal) => (
+                  <Row key={goal.id} title={goal.title} detail={`${personName(goal.ownerId)}, ${relativeDay(goal.deadline).toLowerCase()}`} to={to(`work/goals?open=${goal.id}`)} end={<><Meter value={goal.progress} label={goal.title} /><OutcomeBadge goal={goal} /></>} />
                 ))}
               </RowList>
             )}
           </Panel>
+          {home.data && home.data.followUps.length > 0 && (
+            <Panel title="Customers to call" note="You said you would get back to them">
+              <RowList>{home.data.followUps.map((f) => <Row key={f.customerId} title={f.name} to={to(`customers/${f.customerId}`)} end={<span className={`ob-due ${f.day < now ? 'is-late' : ''}`}>{f.day < now ? dayShort(f.day) : relativeDay(f.day)}</span>} />)}</RowList>
+            </Panel>
+          )}
         </div>
         <div className="ob-column">
-          {view.announcements.slice().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2).map((item) => (
+          {announcements.map((item) => (
             <motion.article key={item.id} className="ob-note" variants={rise}>
               <h3>{item.title}</h3>
               <p>{item.body}</p>
               <small>{personName(item.by)}, {dayShort(item.at)}</small>
             </motion.article>
           ))}
+          {can('people.manage') && <p><Button tone="quiet" icon={Megaphone} onClick={() => setPosting(true)}>Post an announcement to {company.name}</Button></p>}
         </div>
       </div>
 
       <TaskDrawer id={openTask} onClose={() => setOpenTask('')} onOpen={setOpenTask} />
       <TaskForm open={adding} onClose={() => setAdding(false)} />
+      <Announce open={posting} onClose={() => setPosting(false)} />
       {dialog}
     </Page>
   );

@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Save, Sigma, Table2, Trash2, Upload } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { CellValue, ColumnType, SmartTable, TableColumn, TableRow } from '../../../types/workspace';
 import { parseCsv, parseDate, toCsv } from '../../../lib/csv';
 import { evaluate, FORMULA_HELP } from '../../../lib/formula';
@@ -37,7 +37,7 @@ const givesMoney = (table: SmartTable, column: TableColumn): boolean =>
   column.type === 'currency' || (column.type === 'formula' && table.columns.some((c) => c.id !== column.id && c.type === 'currency' && (column.formula ?? '').toLowerCase().includes(`{${c.name.toLowerCase()}}`)));
 
 const Tables: React.FC = () => {
-  const { view, me, can, act, inUnit } = useWorkspace();
+  const { view, me, can, act, inUnit } = useSample();
   const { to } = useOrgPath();
   const go = useOrgNavigate();
   const manage = can('tables.manage');
@@ -98,7 +98,7 @@ const Tables: React.FC = () => {
 
 export const TableDetail: React.FC = () => {
   const { id = '' } = useParams();
-  const { view, me, can, act, personName } = useWorkspace();
+  const { view, me, can, act, personName } = useSample();
   const { to } = useOrgPath();
   const manage = can('tables.manage');
   const [query, setQuery] = useState('');

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bookmark, Search as SearchIcon, X } from 'lucide-react';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useSample } from '../../context/SampleContext';
 import { day, plural, uid } from '../../lib/format';
 import { useOrgPath } from '../../lib/hooks';
 import { buildIndex, runSearch, type Hit } from '../../lib/search';
@@ -11,7 +11,7 @@ import { Badge, Button, Empty, Group, Page, Row, RowList, SearchBox, Select, use
 type FacetKey = 'kind' | 'unitId' | 'ownerId' | 'status';
 
 const Search: React.FC = () => {
-  const { view, me, paid, act, personName, unit } = useWorkspace();
+  const { view, me, paid, act, personName, unit } = useSample();
   const { to } = useOrgPath();
   const [query, setQuery] = useParam('q');
   const [facets, setFacets] = useState<Partial<Record<FacetKey, string>>>({});

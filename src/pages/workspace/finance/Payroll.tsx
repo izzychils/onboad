@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Plus, Printer, Send, Users, Wallet } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { Channel, Compensation, PayrollLine, PayrollRun } from '../../../types/workspace';
 import { approvePay, recordPay } from '../../../lib/actions';
 import { payDue, payGross, payNet, payPaid, runTotals } from '../../../lib/finance';
@@ -14,7 +14,7 @@ const PER_MONTH = { Monthly: 1, Weekly: 52 / 12, Quarterly: 1 / 3 } as const;
 const payState = (line: PayrollLine) => (!line.approvedBy ? 'Waiting' : payDue(line) <= 0 ? 'Paid' : payPaid(line) > 0 ? 'Part paid' : 'Approved');
 
 const Runs: React.FC = () => {
-  const { view, me, can, act, personName } = useWorkspace();
+  const { view, me, can, act, personName } = useSample();
   const runs = [...view.payrollRuns].sort((a, b) => b.period.localeCompare(a.period));
   const [period, setPeriod] = useParam('run', runs[0]?.period ?? '');
   const [open, setOpen] = useState('');
@@ -115,7 +115,7 @@ const Runs: React.FC = () => {
 };
 
 const PayRecords: React.FC = () => {
-  const { view, me, can, act, personName } = useWorkspace();
+  const { view, me, can, act, personName } = useSample();
   const [editing, setEditing] = useState<Compensation | null>(null);
   const [draft, setDraft] = useState({ memberId: '', rate: '', from: today(), reason: '', unitId: '', workType: 'Employee' as Compensation['workType'], frequency: 'Monthly' as Compensation['frequency'] });
   const without = view.members.filter((m) => m.status !== 'offboarded' && !view.compensation.some((c) => c.memberId === m.id));
@@ -175,7 +175,7 @@ const Payroll: React.FC = () => {
 };
 
 export const MyPay: React.FC = () => {
-  const { view, me } = useWorkspace();
+  const { view, me } = useSample();
   const mine = view.payrollRuns.filter((r) => r.status !== 'draft').map((run) => ({ run, line: run.lines.find((l) => l.memberId === me.id) })).filter((x): x is { run: PayrollRun; line: PayrollLine } => Boolean(x.line)).sort((a, b) => b.run.period.localeCompare(a.run.period));
   const [period, setPeriod] = useParam('month', mine[0]?.run.period ?? '');
   const picked = mine.find((x) => x.run.period === period) ?? mine[0];

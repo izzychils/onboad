@@ -840,3 +840,39 @@
     padding: 0;
   }
 }
+
+/* ------------------------------------------------- reminders and examples */
+
+.ob-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  max-width: 1240px;
+  margin: 0 auto 1.25rem;
+  padding: 0.7rem 0.9rem 0.7rem 1.1rem;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.ob-reminder p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.ob-sample-strip {
+  max-width: 1240px;
+  margin: 0 auto 1rem;
+  padding: 0.55rem 1rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+@media print {
+  .ob-reminder,
+  .ob-sample-strip { display: none !important; }
+}

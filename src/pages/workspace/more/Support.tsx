@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckSquare, Clock, LifeBuoy, Plus } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { SupportTicket, TicketStatus } from '../../../types/workspace';
 import { nextNumber, notify } from '../../../lib/actions';
 import { addDays, dateTime, day, patch, plural, uid } from '../../../lib/format';
@@ -28,7 +28,7 @@ const slaOf = (t: SupportTicket): { label: string; tone: Tone } => {
 };
 
 const Support: React.FC = () => {
-  const { view, me, can, act, inUnit, personName } = useWorkspace();
+  const { view, me, can, act, inUnit, personName } = useSample();
   const { to } = useOrgPath();
   const manage = can('support.manage');
   const [open, setOpen] = useParam('open');

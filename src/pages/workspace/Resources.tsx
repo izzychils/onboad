@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Clapperboard, FileText, Link2, MessageCircle, ScrollText, Trash2, Upload } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../context/SampleContext';
 import type { Resource } from '../../types/workspace';
 import { day, plural, today, uid } from '../../lib/format';
 import { useCreateFlag, useOrgPath } from '../../lib/hooks';
@@ -25,7 +25,7 @@ const Cover: React.FC<{ type: Resource['type']; index: number }> = ({ type, inde
 };
 
 const Resources: React.FC = () => {
-  const { view, can, act, me, personName } = useWorkspace();
+  const { view, can, act, me, personName } = useSample();
   const { to } = useOrgPath();
   const [category, setCategory] = useParam('category', 'All');
   const [open, setOpen] = useParam('open');

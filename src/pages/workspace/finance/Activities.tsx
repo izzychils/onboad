@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Banknote, Ticket } from 'lucide-react';
-import { useWorkspace } from '../../../context/WorkspaceContext';
+import { useSample } from '../../../context/SampleContext';
 import type { Project } from '../../../types/workspace';
 import { ACC, activityProfit } from '../../../lib/finance';
 import { day, money, moneyShort, patch, percent, plural } from '../../../lib/format';
@@ -11,7 +11,7 @@ import { Badge, Button, Empty, Facts, Notice, Page, Panel, Stat, Stats, UnitTag,
 import { Drawer } from '../../../components/ui/overlay';
 
 const Activities: React.FC = () => {
-  const { view, can, ledger, inUnit } = useWorkspace();
+  const { view, can, act, ledger, inUnit } = useSample();
   const [open, setOpen] = useParam('open');
   const [paying, setPaying] = useState(false);
   const rows = view.projects
@@ -78,11 +78,12 @@ const Activities: React.FC = () => {
             onClose={() => setPaying(false)}
             title="Record a host payout"
             preset={{ kind: 'payment', amount: t?.payoutDue ?? 0, counterparty: customer(picked.project)?.name ?? '', memo: `Host payout, ${picked.project.name}`, bankAccountId: 'a-1020', splits: [{ accountId: ACC.payout, unitId: picked.project.unitId, activityId: picked.project.id, amount: t?.payoutDue ?? 0 }] }}
-            after={(data, id) => {
-              const saved = data.transactions.find((x) => x.id === id);
-              const event = data.projects.find((p) => p.id === picked.project.id);
-              if (!saved || saved.status === 'draft' || !event?.ticketing) return data;
-              return { ...data, projects: patch(data.projects, event.id, { ticketing: { ...event.ticketing, payoutSettled: event.ticketing.payoutSettled + saved.amount } }) };
+            onSaved={(tx) => {
+              if (tx.status === 'draft') return;
+              act('Recorded a host payout', picked.project.name, (data) => {
+                const event = data.projects.find((p) => p.id === picked.project.id);
+                return event?.ticketing ? { ...data, projects: patch(data.projects, event.id, { ticketing: { ...event.ticketing, payoutSettled: event.ticketing.payoutSettled + tx.amount } }) } : data;
+              });
             }}
           />
         </Drawer>

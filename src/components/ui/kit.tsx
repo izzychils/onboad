@@ -1,8 +1,9 @@
 import React, { useId } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Check, Info, Search, X } from 'lucide-react';
-import { useWorkspace } from '../../context/WorkspaceContext';
+import { useNames } from '../../context/NamesContext';
+import { useAddressPart } from '../../lib/address';
 import { initials } from '../../lib/format';
 
 /* The workspace kit. Same pieces as the product mock on the landing page:
@@ -102,9 +103,9 @@ export const LinkButton: React.FC<{ to: string; tone?: 'ink' | 'glass' | 'quiet'
 const TONES = ['ink', 'grey', 'bronze', 'slate', 'olive'] as const;
 const toneOf = (name: string) => TONES[Array.from(name).reduce((sum, c) => sum + c.charCodeAt(0), 0) % TONES.length];
 
-export const Avatar: React.FC<{ name: string; size?: 'sm' | 'md' | 'lg'; title?: boolean }> = ({ name, size = 'md', title = true }) => (
+export const Avatar: React.FC<{ name: string; photo?: string | null; size?: 'sm' | 'md' | 'lg'; title?: boolean }> = ({ name, photo, size = 'md', title = true }) => (
   <span className={`ob-avatar is-${size} av-${toneOf(name)}`} title={title ? name : undefined} aria-hidden>
-    {initials(name) || '?'}
+    {photo ? <img src={photo} alt="" loading="lazy" /> : initials(name) || '?'}
   </span>
 );
 
@@ -119,12 +120,12 @@ export const AvatarStack: React.FC<{ names: string[]; max?: number }> = ({ names
   </span>
 );
 
-export const PersonChip: React.FC<{ id?: string }> = ({ id }) => {
-  const { personName } = useWorkspace();
+export const PersonChip: React.FC<{ id?: string | null }> = ({ id }) => {
+  const { personName, photoOf } = useNames();
   const name = personName(id);
   return (
     <span className="ob-person">
-      <Avatar name={name} size="sm" title={false} />
+      <Avatar name={name} photo={photoOf(id)} size="sm" title={false} />
       <span>{name}</span>
     </span>
   );
@@ -142,6 +143,7 @@ const STATUS_TONE: Record<string, Tone> = {
   New: 'warn', Triaged: 'info', 'In progress': 'ink', 'Waiting on customer': 'warn', Resolved: 'good', Closed: 'neutral',
   'Under review': 'info', 'Awaiting signatures': 'warn', Expiring: 'warn', Expired: 'bad', Terminated: 'neutral', Archived: 'neutral',
   Planned: 'neutral', 'On hold': 'warn', Requested: 'warn', High: 'good', Medium: 'warn', Low: 'neutral',
+  'Change waiting': 'warn', 'Waiting for approval': 'warn', 'Not due yet': 'info',
   Achieved: 'good', 'Partly achieved': 'warn', Missed: 'bad', 'Overdue, no result': 'bad', 'Not measured': 'neutral',
   Matched: 'good', Unmatched: 'warn', Excluded: 'neutral', Available: 'good', 'In a meeting': 'warn', Away: 'neutral', 'On leave': 'neutral',
   Critical: 'bad', Major: 'warn', Minor: 'neutral', Urgent: 'bad',
@@ -153,13 +155,16 @@ export const Badge: React.FC<{ children: string; tone?: Tone }> = ({ children, t
 
 export const Pill: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="ob-pill">{children}</span>;
 
-export const UnitTag: React.FC<{ id?: string }> = ({ id }) => {
-  const { unit } = useWorkspace();
-  const found = unit(id);
+/** There are four chart colours. Units after the fourth share the grey one. */
+export const seriesColor = (slot: number): string => (slot >= 1 && slot <= 4 ? `var(--series-${slot})` : 'var(--series-rest)');
+
+export const UnitTag: React.FC<{ id?: string | null }> = ({ id }) => {
+  const { unitTag } = useNames();
+  const found = unitTag(id);
   if (!found) return null;
   return (
     <span className="ob-unit">
-      <i style={{ background: `var(--series-${found.slot})` }} />
+      <i style={{ background: seriesColor(found.slot) }} />
       {found.name}
     </span>
   );
@@ -221,20 +226,8 @@ export const Stat: React.FC<{
 
 /** A piece of page state kept in the URL, so links and Back keep their place. */
 export const useParam = (key: string, fallback = ''): [string, (value: string) => void] => {
-  const [params, setParams] = useSearchParams();
-  return [
-    params.get(key) ?? fallback,
-    (value) =>
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value === fallback || value === '') next.delete(key);
-          else next.set(key, value);
-          return next;
-        },
-        { replace: true }
-      ),
-  ];
+  const { params, set } = useAddressPart();
+  return [params.get(key) ?? fallback, (value) => set(key, value === fallback || value === '' ? null : value)];
 };
 
 export function Segmented<T extends string>({
@@ -417,8 +410,8 @@ export const Facts: React.FC<{ items: Array<[label: string, value: React.ReactNo
   </dl>
 );
 
-export const Timeline: React.FC<{ items: Array<{ at: string; by: string; text: string }>; format: (iso: string) => string }> = ({ items, format }) => {
-  const { personName } = useWorkspace();
+export const Timeline: React.FC<{ items: Array<{ at: string; by: string | null; text: string }>; format: (iso: string) => string }> = ({ items, format }) => {
+  const { personName } = useNames();
   return (
     <ol className="ob-timeline">
       {[...items].sort((a, b) => b.at.localeCompare(a.at)).map((item, i) => (

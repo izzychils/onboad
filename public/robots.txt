@@ -26,5 +26,18 @@ Disallow: /reports
 Disallow: /signin
 Disallow: /signup
 
+# --------------------------------------------------------------- sign-in
+# Some of these addresses carry a one-time link from an email.
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /recover-second-step
+Disallow: /invite
+Disallow: /choose-company
+Disallow: /create-company
+Disallow: /account
+
 # ---------------------------------------------------------------- sitemap
 Sitemap: https://www.onboad.com/sitemap.xml

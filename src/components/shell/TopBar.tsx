@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Bell, CalendarRange, Check, ChevronDown, LogOut, Plus, Search, User2 } from 'lucide-react';
+import { Bell, CalendarRange, Check, ChevronDown, LogOut, Plus, Search, ShieldCheck, User2 } from 'lucide-react';
+import { useSession } from '../../context/SessionContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { useOrgNavigate, useOrgPath, useUnread } from '../../lib/hooks';
+import { SAMPLE, send } from '../../lib/api/client';
+import { forget, refresh } from '../../lib/api/query';
+import { useOrgNavigate, useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import type { CurrencyCode } from '../../types/api';
 import { ROLE_LABEL } from '../../lib/access';
 import { quarterLabel, relativeDay } from '../../lib/format';
 import { Avatar, Button, Field, Select } from '../ui/kit';
@@ -13,8 +17,8 @@ import { CompanySwitcher } from './Sidebar';
 
 /** Unit, quarter and currency in one place. Every page reads the same three. */
 export const ScopeFilter: React.FC = () => {
-  const { filters, setFilters, view, quarters } = useWorkspace();
-  const unitName = filters.unitId === 'all' ? 'All units' : view.units.find((u) => u.id === filters.unitId)?.name;
+  const { filters, setFilters, units, quarters } = useWorkspace();
+  const unitName = filters.unitId === 'all' ? 'All units' : units.find((u) => u.id === filters.unitId)?.name;
   return (
     <Popover
       label="Filters for every page"
@@ -41,7 +45,7 @@ export const ScopeFilter: React.FC = () => {
           <Field label="Product or unit">
             <Select value={filters.unitId} onChange={(e) => setFilters({ unitId: e.target.value })}>
               <option value="all">All units</option>
-              {view.units.map((unit) => (
+              {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>{unit.name}</option>
               ))}
             </Select>
@@ -54,10 +58,12 @@ export const ScopeFilter: React.FC = () => {
             </Select>
           </Field>
           <Field label="Currency" hint="Limits invoices and transactions. Reports are always in naira.">
-            <Select value={filters.currency} onChange={(e) => setFilters({ currency: e.target.value as 'all' | 'NGN' | 'USD' })}>
+            <Select value={filters.currency} onChange={(e) => setFilters({ currency: e.target.value as 'all' | CurrencyCode })}>
               <option value="all">Every currency</option>
               <option value="NGN">Naira</option>
               <option value="USD">US dollar</option>
+              <option value="EUR">Euro</option>
+              <option value="GBP">Pound sterling</option>
             </Select>
           </Field>
         </div>
@@ -99,12 +105,12 @@ const QuickCreate: React.FC = () => {
 };
 
 const Notifications: React.FC = () => {
-  const { view, act } = useWorkspace();
+  const { at } = useWorkspace();
   const go = useOrgNavigate();
-  const { notifications: count } = useUnread();
-  const items = [...view.notifications].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
-  const markRead = (ids: string[], label: string) =>
-    act('Read notifications', label, (data) => ({ ...data, notifications: data.notifications.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)) }));
+  const { notifications } = useSampleAlerts();
+  const count = notifications.filter((n) => !n.read).length;
+  const items = notifications.slice(0, 12);
+  const markRead = (ids: string[]) => void send('POST', at('/sample-alerts/read'), { ids }).then(() => refresh('/sample-alerts'));
 
   return (
     <Popover
@@ -126,12 +132,12 @@ const Notifications: React.FC = () => {
           <div className="ob-pop-head">
             <strong>Notifications</strong>
             {count > 0 && (
-              <button type="button" className="ob-link" onClick={() => markRead(items.map((n) => n.id), 'All')}>
+              <button type="button" className="ob-link" onClick={() => markRead(items.map((n) => n.id))}>
                 Mark all read
               </button>
             )}
           </div>
-          {items.length === 0 && <p className="ob-pop-empty">Nothing yet. Mentions, approvals and reminders will show up here.</p>}
+          {items.length === 0 && <p className="ob-pop-empty">{SAMPLE ? 'Nothing yet. Mentions, approvals and reminders will show up here.' : 'Alerts are not live yet. Open Approvals to see what waits for you.'}</p>}
           {items.map((item) => (
             <button
               key={item.id}
@@ -139,7 +145,7 @@ const Notifications: React.FC = () => {
               className={`ob-menu-item ob-notification ${item.read ? '' : 'is-new'}`}
               onClick={() => {
                 close();
-                if (!item.read) markRead([item.id], item.title);
+                if (!item.read) markRead([item.id]);
                 go(item.link);
               }}
             >
@@ -160,23 +166,30 @@ const Notifications: React.FC = () => {
 };
 
 const AccountMenu: React.FC = () => {
-  const { me, view, switchMember } = useWorkspace();
+  const { me, members } = useWorkspace();
+  const { signOut, reload } = useSession();
   const { to } = useOrgPath();
-  const people = view.members.filter((m) => m.status === 'active');
+  const people = members.filter((m) => m.status === 'active');
+  const become = async (memberId: string) => {
+    await send('POST', '/sample-person', { memberId });
+    forget();
+    await reload();
+    await refresh();
+  };
   return (
     <Popover
       label="Your account"
       width={300}
       button={({ open, toggle }) => (
         <button type="button" className="ob-account" onClick={toggle} aria-expanded={open} aria-label={`Account: ${me.name}, ${ROLE_LABEL[me.accessRole]}`}>
-          <Avatar name={me.name} title={false} />
+          <Avatar name={me.name} photo={me.photo} title={false} />
         </button>
       )}
     >
       {(close) => (
         <>
           <div className="ob-account-head">
-            <Avatar name={me.name} title={false} />
+            <Avatar name={me.name} photo={me.photo} title={false} />
             <div>
               <strong>{me.name}</strong>
               <small>{ROLE_LABEL[me.accessRole]}</small>
@@ -186,13 +199,17 @@ const AccountMenu: React.FC = () => {
             <User2 size={16} aria-hidden />
             Your profile
           </Link>
-          <Link className="ob-menu-item" to="/signin" onClick={close}>
+          <Link className="ob-menu-item" to="/account/security" onClick={close}>
+            <ShieldCheck size={16} aria-hidden />
+            Account and security
+          </Link>
+          <button type="button" className="ob-menu-item" onClick={() => { close(); void signOut(); }}>
             <LogOut size={16} aria-hidden />
             Sign out
-          </Link>
-          <p className="ob-menu-label">Sample people. Pick one to see what their role sees.</p>
-          {people.map((person) => (
-            <button key={person.id} type="button" className="ob-menu-item" onClick={() => { close(); switchMember(person.id); }}>
+          </button>
+          {SAMPLE && <p className="ob-menu-label">Sample people. Pick one to see what their role sees.</p>}
+          {SAMPLE && people.map((person) => (
+            <button key={person.id} type="button" className="ob-menu-item" onClick={() => { close(); void become(person.id); }}>
               <Avatar name={person.name} size="sm" title={false} />
               <span>
                 {person.name}

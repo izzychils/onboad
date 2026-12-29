@@ -1,8 +1,8 @@
-import type { Currency, QuarterId } from '../types/workspace';
+import type { CurrencyCode as Currency, QuarterId } from '../types/api';
 
 /* ------------------------------------------------------------------- money */
 
-const SYMBOL: Record<Currency, string> = { NGN: '₦', USD: '$' };
+const SYMBOL: Record<Currency, string> = { NGN: '₦', USD: '$', EUR: '€', GBP: '£' };
 
 /** Minor units to display text: 12345600 -> "₦123,456.00" (kobo only if any). */
 export const money = (minor: number, currency: Currency = 'NGN'): string => {
@@ -27,7 +27,7 @@ export const moneyShort = (minor: number, currency: Currency = 'NGN'): string =>
 
 /** Typed text to minor units without going through floating point. */
 export const parseMoney = (text: string): number | null => {
-  const clean = text.replace(/[₦$,\s]/g, '');
+  const clean = text.replace(/[₦$€£,\s]/g, '');
   const match = /^(-|\()?(\d+)(?:\.(\d{1,2}))?\)?$/.exec(clean);
   if (!match) return null;
   const minor = Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0') || 0);
@@ -43,14 +43,27 @@ export const percent = (ratio: number | null, digits = 0): string =>
 
 /* ------------------------------------------------------------------- dates */
 
-const ZONE = 'Africa/Lagos';
+let ZONE = 'Africa/Lagos';
 
-/** Today in Lagos as YYYY-MM-DD. */
+/** Dates are shown on the company's clock, whatever this computer is set to. */
+export const setZone = (zone: string): void => {
+  try {
+    new Date().toLocaleDateString('en-CA', { timeZone: zone });
+    ZONE = zone;
+  } catch {
+    // A zone this browser does not know: keep the one we have.
+  }
+};
+
+/** Hour of the day on the company's clock. */
+export const hourNow = (): number => Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: ZONE }));
+
+/** Today on the company's clock as YYYY-MM-DD. */
 export const today = (): string => new Date().toLocaleDateString('en-CA', { timeZone: ZONE });
 
 const asDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
 
-export const day = (iso?: string): string =>
+export const day = (iso?: string | null): string =>
   iso
     ? asDate(iso).toLocaleDateString('en-GB', {
         day: 'numeric',
@@ -68,7 +81,7 @@ export const clock = (iso: string): string =>
 
 export const dateTime = (iso: string): string => `${day(iso)}, ${clock(iso)}`;
 
-/** Lagos calendar date of a UTC timestamp, so quarter edges land correctly. */
+/** The company's calendar date of a UTC timestamp, so quarter edges land correctly. */
 export const localDate = (iso: string): string =>
   iso.length === 10 ? iso : new Date(iso).toLocaleDateString('en-CA', { timeZone: ZONE });
 

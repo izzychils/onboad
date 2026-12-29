@@ -7,7 +7,7 @@
  */
 
 export type ID = string;
-export type Currency = 'NGN' | 'USD';
+export type Currency = 'NGN' | 'USD' | 'EUR' | 'GBP';
 /** "2026-Q4" */
 export type QuarterId = string;
 
@@ -38,6 +38,7 @@ export interface Integration {
 }
 
 export interface Organization {
+  version?: number;
   id: ID;
   name: string;
   legalName: string;
@@ -69,6 +70,7 @@ export interface BrandProfile {
 }
 
 export interface Unit {
+  version?: number;
   id: ID;
   name: string;
   kind: 'Product' | 'Department' | 'Cost centre';
@@ -81,6 +83,8 @@ export interface Unit {
 }
 
 export interface Member {
+  version?: number;
+  photo?: string | null;
   id: ID;
   name: string;
   email: string;
@@ -97,6 +101,7 @@ export interface Member {
 }
 
 export interface Team {
+  version?: number;
   id: ID;
   name: string;
   purpose: string;
@@ -138,6 +143,7 @@ export type AccountGroup =
   | 'Operating expenses';
 
 export interface Account {
+  version?: number;
   id: ID;
   code: string;
   name: string;
@@ -148,6 +154,8 @@ export interface Account {
   /** Opening balance in the account's own currency. */
   opening?: number;
   openingRate?: number;
+  /** Off means it is kept for old entries and no longer offered. */
+  active?: boolean;
 }
 
 /** Negative amounts are the opposite side, e.g. a fee netted off a receipt. */
@@ -176,6 +184,9 @@ export type TxStatus =
 export type Channel = 'Bank transfer' | 'Cash' | 'Card' | 'Paystack' | 'Mobile money';
 
 export interface Transaction {
+  version?: number;
+  expenseId?: ID;
+  recurringId?: ID;
   id: ID;
   ref: string;
   kind: 'receipt' | 'payment' | 'transfer' | 'reversal';
@@ -217,6 +228,7 @@ export interface InvoiceLine {
 }
 
 export interface Invoice {
+  version?: number;
   id: ID;
   number: string;
   unitId: ID;
@@ -240,6 +252,7 @@ export interface Invoice {
 }
 
 export interface BankImport {
+  version?: number;
   id: ID;
   fileName: string;
   accountId: ID;
@@ -254,6 +267,7 @@ export interface BankImport {
 }
 
 export interface BankRow {
+  version?: number;
   id: ID;
   importId: ID;
   accountId: ID;
@@ -273,9 +287,26 @@ export interface BudgetLine {
   accountId: ID;
   approved: number;
   reforecast?: number;
+  /** The first figure that was approved. It never changes. */
+  baseline?: number;
+}
+
+export interface BudgetVersion {
+  number: number;
+  reason: string;
+  changedBy: ID;
+  changedAt: string;
+  approvedBy: ID | null;
+  approvedAt: string | null;
+  total: number;
 }
 
 export interface Budget {
+  createdBy?: ID;
+  /** A change to an approved budget, waiting for someone else. */
+  waiting?: { changedBy: ID; reason: string; lines: BudgetLine[] };
+  versions?: BudgetVersion[];
+  projectId?: ID;
   id: ID;
   name: string;
   unitId: ID;
@@ -289,6 +320,12 @@ export interface Budget {
 }
 
 export interface ExpenseRequest {
+  version?: number;
+  projectId?: ID;
+  decidedAt?: string;
+  decision?: string;
+  createdAt?: string;
+  history?: HistoryItem[];
   id: ID;
   title: string;
   unitId: ID;
@@ -304,6 +341,7 @@ export interface ExpenseRequest {
 }
 
 export interface RecurringExpense {
+  version?: number;
   id: ID;
   vendor: string;
   amount: number;
@@ -313,6 +351,8 @@ export interface RecurringExpense {
   cancelBy: string;
   unitId: ID;
   accountId: ID;
+  /** False once it was stopped. */
+  active?: boolean;
 }
 
 export interface Compensation {
@@ -386,6 +426,7 @@ export interface Ticketing {
 }
 
 export interface Project {
+  version?: number;
   id: ID;
   name: string;
   kind: 'Project' | 'Event' | 'Campaign' | 'Contract';
@@ -418,6 +459,9 @@ export interface Comment {
 }
 
 export interface WorkTask {
+  version?: number;
+  createdAt?: string;
+  blockedReason?: string;
   id: ID;
   title: string;
   description: string;
@@ -444,6 +488,11 @@ export interface WorkTask {
 export type GoalMeasure = 'number' | 'percent' | 'money' | 'days' | 'hours';
 
 export interface Goal {
+  version?: number;
+  approvedBy?: ID;
+  approvedAt?: string;
+  /** What it said before each change. */
+  changes?: Array<{ at: string; by: ID; reason: string; before: Record<string, unknown> }>;
   id: ID;
   quarter: QuarterId;
   title: string;
@@ -476,6 +525,8 @@ export type GoalOutcome =
   | 'on_track';
 
 export interface ReviewSnapshot {
+  /** The whole review as it was that day, when it was frozen here. */
+  full?: unknown;
   quarter: QuarterId;
   frozenAt: string;
   frozenBy: ID;
@@ -502,10 +553,11 @@ export interface Contact {
 }
 
 export interface Customer {
+  version?: number;
   id: ID;
   name: string;
   legalName: string;
-  type: 'Business' | 'Individual';
+  type: 'Business' | 'Individual' | 'Person';
   unitId: ID;
   stage: Stage;
   location: string;
@@ -516,7 +568,7 @@ export interface Customer {
   tags: string[];
   plan: string;
   quantity: number;
-  billingPeriod: 'Per term' | 'Monthly' | 'Yearly' | 'Per event' | 'One-off';
+  billingPeriod: string;
   renewalDate: string;
   lastContact: string;
   nextFollowUp: string;
@@ -770,6 +822,8 @@ export interface AuditEvent {
 export type OnboardingPhase = 'Before day 1' | 'Week 1' | 'Week 2' | 'First month';
 
 export interface OnboardingTask {
+  doneAt?: string;
+  doneBy?: ID;
   id: ID;
   title: string;
   description: string;

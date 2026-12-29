@@ -1,12 +1,13 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig, motion } from 'framer-motion';
-import { Lock } from 'lucide-react';
-import { DEFAULT_ORG, WorkspaceProvider, companyExists, useWorkspace } from '../../context/WorkspaceContext';
-import { ToastProvider } from '../../context/ToastContext';
+import { Lock, ShieldCheck } from 'lucide-react';
+import { useSession } from '../../context/SessionContext';
+import { WorkspaceProvider, useWorkspace } from '../../context/WorkspaceContext';
 import type { Permission } from '../../lib/access';
+import { SAMPLE, send } from '../../lib/api/client';
 import { useOrgPath } from '../../lib/hooks';
-import { Empty, LinkButton, Page } from '../ui/kit';
+import { Button, Empty, LinkButton, Page } from '../ui/kit';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav, SubNav } from './MobileNav';
 import Sidebar from './Sidebar';
@@ -43,6 +44,29 @@ export const AccessDenied: React.FC = () => {
 export const Guard: React.FC<{ need: Permission[]; children: React.ReactElement }> = ({ need, children }) => {
   const { can } = useWorkspace();
   return need.some(can) ? children : <AccessDenied />;
+};
+
+/** Two-factor is each person's own choice, so this only suggests it. */
+const TwoFactorReminder: React.FC = () => {
+  const { me, reload } = useSession();
+  const [hidden, setHidden] = useState(false);
+  if (!me?.remindSecondStep || hidden) return null;
+  const later = () => {
+    setHidden(true);
+    void send('POST', '/me/second-step/remind-later').then(reload, () => undefined);
+  };
+  return (
+    <motion.div className="ob-reminder" role="note" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <ShieldCheck size={18} aria-hidden />
+      <p>
+        {me.secondStepImportant
+          ? 'Your role can see or change important things. Please protect your account with a code from your phone.'
+          : 'Protect your account with a code from your phone as well as your password.'}
+      </p>
+      <Button size="sm" onClick={later}>Not now</Button>
+      <LinkButton size="sm" tone="ink" to="/account/security?setup=1">Turn it on</LinkButton>
+    </motion.div>
+  );
 };
 
 const Shell: React.FC = () => {
@@ -86,15 +110,18 @@ const Shell: React.FC = () => {
       <div className="ob-body">
         <TopBar onSearch={() => setFinding(true)} />
         <SubNav />
+        <TwoFactorReminder />
         {/* A new company or person means new data, so every page starts again. */}
         <main id="main" key={`${org}:${me.id}`} tabIndex={-1}>
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>
         </main>
-        <motion.p className="ob-sample" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
-          Sample workspace. Changes are saved in this browser only. <Link to={`/o/${org}/settings?tab=data`}>Reset</Link>
-        </motion.p>
+        {SAMPLE && (
+          <motion.p className="ob-sample" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
+            Sample workspace. Changes are saved in this browser only. <Link to={`/o/${org}/settings?tab=data`}>Reset</Link>
+          </motion.p>
+        )}
       </div>
       <MobileNav />
       <CommandPalette open={finding} onClose={() => setFinding(false)} />
@@ -103,15 +130,15 @@ const Shell: React.FC = () => {
 };
 
 const WorkspaceLayout: React.FC = () => {
-  const { org = DEFAULT_ORG } = useParams();
-  if (!companyExists(org)) return <Navigate to={`/o/${DEFAULT_ORG}/home`} replace />;
+  const { org = '' } = useParams();
+  const { me } = useSession();
+  const company = me?.companies.find((c) => c.slug === org);
+  if (company?.needsSecondStepSetup) return <Navigate to="/account/security?setup=1" replace />;
   return (
     <MotionConfig reducedMotion="user">
-      <ToastProvider>
-        <WorkspaceProvider org={org}>
-          <Shell />
-        </WorkspaceProvider>
-      </ToastProvider>
+      <WorkspaceProvider key={org} org={org}>
+        <Shell />
+      </WorkspaceProvider>
     </MotionConfig>
   );
 };

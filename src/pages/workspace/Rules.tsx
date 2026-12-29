@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FlaskConical, Pencil, Play, Plus, Wand2 } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../context/SampleContext';
 import type { AppNotification, Rule, RuleTrigger, WorkTask } from '../../types/workspace';
 import { addDays, dateTime, patch, plural, today, uid } from '../../lib/format';
 import { useCreateFlag } from '../../lib/hooks';
@@ -12,7 +12,7 @@ import { Drawer, Modal } from '../../components/ui/overlay';
 const ACTIONS: Record<Rule['action'], string> = { notify_owner: 'send its owner a notification', create_task: 'create a task for its owner' };
 
 const RuleForm: React.FC<{ rule: Rule | null; onClose: () => void }> = ({ rule, onClose }) => {
-  const { view, act } = useWorkspace();
+  const { view, act } = useSample();
   const [draft, setDraft] = useState<Rule | null>(rule);
   useEffect(() => { if (rule) setDraft(rule); }, [rule]);
   if (!draft) return null;
@@ -43,7 +43,7 @@ const RuleForm: React.FC<{ rule: Rule | null; onClose: () => void }> = ({ rule, 
 };
 
 const Rules: React.FC = () => {
-  const { view, me, can, act, personName, unit } = useWorkspace();
+  const { view, me, can, act, personName, unit } = useSample();
   const manage = can('settings.manage');
   const [creating, setCreating] = useCreateFlag(manage);
   const [editing, setEditing] = useState<Rule | null>(null);

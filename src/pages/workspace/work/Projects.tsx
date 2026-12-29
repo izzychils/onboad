@@ -1,66 +1,96 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, FolderKanban, Plus, Ticket } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
-import type { Project } from '../../../types/workspace';
-import { activityProfit } from '../../../lib/finance';
-import { addDays, day, dayShort, money, moneyInput, moneyShort, parseMoney, patch, percent, plural, today, uid } from '../../../lib/format';
+import { ArrowLeft, FolderKanban, Plus } from 'lucide-react';
+import { useWorkspace } from '../../../context/WorkspaceContext';
+import { call, changed } from '../../../lib/api/client';
+import { useApi } from '../../../lib/api/query';
+import type { Budget, Customer, Project, Task } from '../../../types/api';
+import { addDays, day, dayShort, money, moneyInput, moneyShort, parseMoney, plural, today } from '../../../lib/format';
 import { useCreateFlag, useOrgNavigate, useOrgPath } from '../../../lib/hooks';
+import { FormDialog, Waiting, useForm } from '../../../components/ui/forms';
 import { AvatarStack, Badge, Button, Empty, Facts, Field, Input, LinkButton, Meter, Page, Panel, Pill, Segmented, Select, Stat, Stats, TextArea, UnitTag, rise, stagger, useParam } from '../../../components/ui/kit';
-import { Modal } from '../../../components/ui/overlay';
-import { TaskBoard, TaskDrawer, TaskForm, isLate, useTaskMove } from '../../../components/work/TaskParts';
+import { TaskBoard, TaskDrawer, TaskForm, useTaskMove } from '../../../components/work/TaskParts';
 
-const useProgress = () => {
-  const { view } = useWorkspace();
-  return (id: string) => {
-    const tasks = view.tasks.filter((t) => t.projectId === id);
-    const done = tasks.filter((t) => t.status === 'Done').length;
-    return { tasks, done, share: tasks.length ? done / tasks.length : 0, late: tasks.filter(isLate).length };
-  };
+/** How far along a project is, from its own tasks. */
+const progressOf = (all: Task[], id: string) => {
+  const tasks = all.filter((t) => t.projectId === id);
+  const done = tasks.filter((t) => t.status === 'Done').length;
+  return { tasks, done, share: tasks.length ? done / tasks.length : 0, late: tasks.filter((t) => t.late).length };
 };
 
+interface Draft {
+  name: string;
+  description: string;
+  kind: Project['kind'];
+  status: Project['status'];
+  unitId: string;
+  ownerId: string;
+  customerId: string;
+  memberIds: string[];
+  start: string;
+  end: string;
+  budget: string;
+}
+
+const bodyOf = (d: Draft) => ({
+  name: d.name.trim(), description: d.description.trim(), kind: d.kind, status: d.status, ownerId: d.ownerId, customerId: d.customerId || null, memberIds: Array.from(new Set([d.ownerId, ...d.memberIds])), start: d.start, end: d.end, budget: parseMoney(d.budget || '0') ?? 0,
+});
+
 const ProjectForm: React.FC<{ open: boolean; onClose: () => void; project?: Project }> = ({ open, onClose, project }) => {
-  const { view, me, act, filters } = useWorkspace();
+  const { at, me, can, units, members, filters } = useWorkspace();
   const go = useOrgNavigate();
-  const empty = (): Project => ({
-    id: '', name: '', kind: 'Project', unitId: filters.unitId !== 'all' ? filters.unitId : view.units[0]?.id ?? '', ownerId: me.id, memberIds: [me.id], start: today(), end: addDays(today(), 30), status: 'Planned', description: '', budget: 0,
-  });
-  const [draft, setDraft] = useState<Project>(project ?? empty());
-  const [budget, setBudget] = useState('');
+  const form = useForm();
+  const customers = useApi<Customer[]>(open && can('customers.view') ? at('/customers') : null).data ?? [];
+  const start = (): Draft =>
+    project
+      ? { ...project, customerId: project.customerId ?? '', budget: project.budget ? moneyInput(project.budget) : '' }
+      : { name: '', description: '', kind: 'Project', status: 'Planned', unitId: filters.unitId !== 'all' ? filters.unitId : units[0]?.id ?? '', ownerId: me.id, customerId: '', memberIds: [me.id], start: today(), end: addDays(today(), 30), budget: '' };
+  const [draft, setDraft] = useState<Draft>(start);
   useEffect(() => {
-    if (!open) return;
-    setDraft(project ?? empty());
-    setBudget(project?.budget ? moneyInput(project.budget) : '');
+    if (open) setDraft(start());
     // Filled once, when the form opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const set = (change: Partial<Project>) => setDraft((prev) => ({ ...prev, ...change }));
-  const people = view.members.filter((m) => m.status === 'active');
-  const save = () => {
-    const id = project?.id ?? uid('p');
-    const ok = act(project ? 'Edited a project' : 'Created a project', draft.name, (data) => {
-      if (!draft.name.trim()) throw new ActionError('Give the project a name.');
-      if (draft.end < draft.start) throw new ActionError('The end date is before the start date.');
-      const saved = { ...draft, id, name: draft.name.trim(), budget: parseMoney(budget || '0') ?? 0, memberIds: Array.from(new Set([draft.ownerId, ...draft.memberIds])) };
-      return { ...data, projects: project ? patch(data.projects, id, saved) : [saved, ...data.projects] };
-    }, project ? 'Project saved' : 'Project created');
-    if (!ok) return;
+  const set = (change: Partial<Draft>) => setDraft((prev) => ({ ...prev, ...change }));
+  const people = members.filter((m) => m.status === 'active');
+
+  const save = async () => {
+    if (!draft.name.trim()) return form.refuse('Give the project a name.', 'name');
+    if (!draft.start || !draft.end) return form.refuse('Choose the first and the last day.', draft.start ? 'end' : 'start');
+    if (draft.end < draft.start) return form.refuse('The end date is before the start date.', 'end');
+    if (draft.budget.trim() && parseMoney(draft.budget) === null) return form.refuse('Enter the budget as an amount in naira.', 'budget');
+    const body = bodyOf(draft);
+    const saved = await form.submit(() =>
+      project
+        ? call<Project>('PATCH', at(`/projects/${project.id}`), { version: project.version, ...changed<typeof body>(bodyOf(start()), body) })
+        : call<Project>('POST', at('/projects'), { ...body, unitId: draft.unitId })
+    );
+    if (!saved) return;
     onClose();
-    if (!project) go(`work/projects/${id}`);
+    if (!project) go(`work/projects/${saved.id}`);
   };
   return (
-    <Modal open={open} onClose={onClose} title={project ? 'Edit project' : 'New project'} wide footer={<><Button onClick={onClose}>Cancel</Button><Button tone="ink" onClick={save}>{project ? 'Save changes' : 'Create project'}</Button></>}>
+    <FormDialog open={open} onClose={onClose} title={project ? 'Edit project' : 'New project'} wide form={form} save={project ? 'Save changes' : 'Create project'} onSave={() => void save()}>
       <div className="ob-form">
-        <Field label="Name" wide><Input value={draft.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-        <Field label="Outcome" hint="What is true when this is finished?" wide><TextArea value={draft.description} onChange={(e) => set({ description: e.target.value })} /></Field>
+        <Field label="Name" wide error={form.errorOf('name')}><Input value={draft.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+        <Field label="Outcome" hint="What is true when this is finished?" wide error={form.errorOf('description')}><TextArea value={draft.description} maxLength={1000} onChange={(e) => set({ description: e.target.value })} /></Field>
         <Field label="Kind"><Select value={draft.kind} onChange={(e) => set({ kind: e.target.value as Project['kind'] })}>{['Project', 'Event', 'Campaign', 'Contract'].map((k) => <option key={k}>{k}</option>)}</Select></Field>
         <Field label="Status"><Select value={draft.status} onChange={(e) => set({ status: e.target.value as Project['status'] })}>{['Planned', 'Active', 'On hold', 'Done'].map((k) => <option key={k}>{k}</option>)}</Select></Field>
-        <Field label="Product or unit"><Select value={draft.unitId} onChange={(e) => set({ unitId: e.target.value })}>{view.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></Field>
-        <Field label="Owner"><Select value={draft.ownerId} onChange={(e) => set({ ownerId: e.target.value })}>{people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+        <Field label="Product or unit" hint={project ? 'A project stays with its unit.' : undefined} error={form.errorOf('unitId')}><Select value={draft.unitId} disabled={Boolean(project)} onChange={(e) => set({ unitId: e.target.value })}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></Field>
+        <Field label="Owner" error={form.errorOf('ownerId')}><Select value={draft.ownerId} onChange={(e) => set({ ownerId: e.target.value })}>{people.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
         <Field label="Starts"><Input type="date" value={draft.start} onChange={(e) => set({ start: e.target.value })} /></Field>
-        <Field label="Ends"><Input type="date" value={draft.end} onChange={(e) => set({ end: e.target.value })} /></Field>
-        <Field label="Budget in naira"><Input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="0" /></Field>
+        <Field label="Ends" error={form.errorOf('end')}><Input type="date" value={draft.end} onChange={(e) => set({ end: e.target.value })} /></Field>
+        <Field label="Budget in naira" error={form.errorOf('budget')}><Input inputMode="decimal" value={draft.budget} onChange={(e) => set({ budget: e.target.value })} placeholder="0" /></Field>
+        {(customers.length > 0 || draft.customerId) && (
+          <Field label="Customer" error={form.errorOf('customerId')}>
+            <Select value={draft.customerId} onChange={(e) => set({ customerId: e.target.value })}>
+              <option value="">Not for a customer</option>
+              {draft.customerId && !customers.some((c) => c.id === draft.customerId) && <option value={draft.customerId}>A customer you cannot see</option>}
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+        )}
         <fieldset className="ob-field is-wide">
           <legend className="ob-label">People on it</legend>
           <div className="ob-chips">
@@ -71,26 +101,30 @@ const ProjectForm: React.FC<{ open: boolean; onClose: () => void; project?: Proj
           </div>
         </fieldset>
       </div>
-    </Modal>
+    </FormDialog>
   );
 };
 
 const Projects: React.FC = () => {
-  const { view, inUnit, personName, can } = useWorkspace();
+  const { at, personName, can, filters } = useWorkspace();
   const { to } = useOrgPath();
-  const progress = useProgress();
-  const [status, setStatus] = useParam('status', 'Active');
+  const page = useApi<Project[]>(at('/projects'));
+  const tasks = useApi<Task[]>(at('/tasks?finishedDays=365')).data ?? [];
+  const [picked, setStatus] = useParam('status');
   const [creating, setCreating] = useCreateFlag(can('work.all'));
-  const all = view.projects.filter((p) => inUnit(p.unitId));
+  const all = (page.data ?? []).filter((p) => filters.unitId === 'all' || p.unitId === filters.unitId);
   const options = ['All', 'Active', 'Planned', 'On hold', 'Done'].map((id) => ({ id, label: id, count: id === 'All' ? all.length : all.filter((p) => p.status === id).length }));
-  const shown = all.filter((p) => status === 'All' || p.status === status).sort((a, b) => a.end.localeCompare(b.end));
+  // Work under way comes first, but an empty tab is no way to start.
+  const status = picked || (options[1].count ? 'Active' : 'All');
+  const shown = all.filter((p) => status === 'All' || p.status === status);
   return (
     <Page title="Projects" lead="Pieces of work with an end date, an owner and a budget." aside={can('work.all') && <Button tone="ink" icon={Plus} onClick={() => setCreating(true)}>New project</Button>}>
       <Segmented label="Status" value={status} onChange={setStatus} options={options} />
-      {shown.length === 0 ? <Empty icon={FolderKanban} title="No projects here">Try another status.</Empty> : (
-        <motion.div className="ob-tiles" variants={stagger}>
+      <Waiting of={page}>
+      {shown.length === 0 ? <Empty icon={FolderKanban} title={all.length ? 'No projects here' : 'No projects yet'}>{all.length ? 'Try another status.' : 'You see the projects you are part of.'}</Empty> : (
+        <motion.div className="ob-tiles" initial="hidden" animate="show" variants={stagger}>
           {shown.map((project) => {
-            const p = progress(project.id);
+            const p = progressOf(tasks, project.id);
             return (
               <motion.article key={project.id} className="ob-tile" variants={rise} whileHover={{ y: -4 }}>
                 <Link to={to(`work/projects/${project.id}`)}>
@@ -110,6 +144,7 @@ const Projects: React.FC = () => {
           })}
         </motion.div>
       )}
+      </Waiting>
       <ProjectForm open={creating} onClose={() => setCreating(false)} />
     </Page>
   );
@@ -117,20 +152,26 @@ const Projects: React.FC = () => {
 
 export const ProjectDetail: React.FC = () => {
   const { id = '' } = useParams();
-  const { view, ledger, can, personName } = useWorkspace();
+  const { at, can, personName } = useWorkspace();
   const { to } = useOrgPath();
-  const progress = useProgress();
   const [open, setOpen] = useParam('open');
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
-  const { move, dialog } = useTaskMove();
-  const project = view.projects.find((p) => p.id === id);
+  const { move, placed, dialog } = useTaskMove();
+  const page = useApi<Project>(at(`/projects/${id}`));
+  const project = page.data;
+  const tasks = useApi<Task[]>(at(`/tasks?project=${id}&finishedDays=365`)).data ?? [];
+  const budgets = (useApi<Budget[]>(can('budget.view') ? at('/budgets') : null).data ?? []).filter((b) => b.projectId === id);
+  const customer = useApi<Customer>(project?.customerId && can('customers.view') ? at(`/customers/${project.customerId}`) : null).data;
   if (!project) {
-    return <Page title="Project"><Empty icon={FolderKanban} title="This project is not available" action={<LinkButton to={to('work/projects')}>All projects</LinkButton>}>It may have been removed, or you may not be on it.</Empty></Page>;
+    return (
+      <Page title="Project">
+        {page.error?.status === 404 ? <Empty icon={FolderKanban} title="This project is not available" action={<LinkButton to={to('work/projects')}>All projects</LinkButton>}>It may have been removed, or you may not be on it.</Empty> : <Waiting of={page} />}
+      </Page>
+    );
   }
-  const p = progress(project.id);
-  const money$ = can('finance.overview') ? activityProfit(project, ledger, view.accounts) : null;
-  const customer = view.customers.find((c) => c.id === project.customerId);
+  const p = progressOf(placed(tasks), project.id);
+  const spent = budgets.reduce((n, b) => n + b.totals.spent, 0);
   return (
     <Page
       title={project.name}
@@ -140,8 +181,8 @@ export const ProjectDetail: React.FC = () => {
       <Stats>
         <Stat label="Tasks done" value={`${p.done} of ${p.tasks.length}`} note={p.late ? `${p.late} late` : 'None late'} />
         <Stat label="Ends" value={dayShort(project.end)} note={`Started ${day(project.start)}`} />
-        {money$ && <Stat label="Spent" value={moneyShort(money$.otherCosts + money$.fees)} note={project.budget ? `of ${moneyShort(project.budget)} budget` : 'No budget set'} />}
-        {money$ && money$.revenue > 0 && <Stat label="Profit" value={moneyShort(money$.profit)} note={`${percent(money$.margin)} margin`} />}
+        <Stat label="Budget" value={project.budget ? moneyShort(project.budget) : 'Not set'} note={budgets.length ? `${moneyShort(spent)} spent so far` : undefined} />
+        <Stat label="People" value={String(project.memberIds.length)} note={`Led by ${personName(project.ownerId).split(' ')[0]}`} />
       </Stats>
       {p.tasks.length === 0 ? (
         <Empty icon={FolderKanban} title="No tasks yet" action={<Button icon={Plus} onClick={() => setAdding(true)}>Add a task</Button>}>Break the outcome into the first few steps.</Empty>
@@ -158,7 +199,6 @@ export const ProjectDetail: React.FC = () => {
         </Panel>
         <Panel title="People">
           <div className="ob-chips">{project.memberIds.map((m) => <Pill key={m}>{personName(m)}</Pill>)}</div>
-          {project.ticketing && can('finance.overview') && <p style={{ marginTop: '1rem' }}><LinkButton icon={Ticket} size="sm" to={to(`finance/activities?open=${project.id}`)}>Ticket sales and profit</LinkButton></p>}
         </Panel>
       </div>
       <TaskDrawer id={open} onClose={() => setOpen('')} onOpen={setOpen} />

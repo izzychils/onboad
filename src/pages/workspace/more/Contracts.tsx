@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Download, FileSignature, PenLine, Plus } from 'lucide-react';
-import { ActionError, useWorkspace } from '../../../context/WorkspaceContext';
+import { ActionError, useSample } from '../../../context/SampleContext';
 import type { Contract } from '../../../types/workspace';
 import { nextNumber } from '../../../lib/actions';
 import { toCsv } from '../../../lib/csv';
@@ -29,7 +29,7 @@ export const ContractBadge: React.FC<{ contract: Contract }> = ({ contract }) =>
 };
 
 const Contracts: React.FC = () => {
-  const { view, me, can, act, inUnit, personName } = useWorkspace();
+  const { view, me, can, act, inUnit, personName } = useSample();
   const { to } = useOrgPath();
   const manage = can('contracts.manage');
   const [open, setOpen] = useParam('open');
