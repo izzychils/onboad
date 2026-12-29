@@ -1,8 +1,7 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarDays, Link2, MessageSquare, Pencil, Send } from 'lucide-react';
-import { ExampleContext } from '../../context/NamesContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { call, changed } from '../../lib/api/client';
 import { useApi } from '../../lib/api/query';
@@ -200,8 +199,7 @@ const draftOf = (task: Task): Draft => ({
 });
 
 export const TaskForm: React.FC<{ open: boolean; onClose: () => void; task?: Task; preset?: TaskPreset; onSaved?: (task: TaskDetail) => void }> = ({ open, onClose, task, preset, onSaved }) => {
-  const { at, me, units, members, filters, company } = useWorkspace();
-  const example = useContext(ExampleContext);
+  const { at, me, units, members, filters } = useWorkspace();
   const form = useForm();
   const projects = useApi<Project[]>(open ? at('/projects') : null).data ?? [];
   const goals: Goal[] = useApi<GoalsPage>(open ? at(`/goals?quarter=${filters.quarter}`) : null).data?.goals ?? [];
@@ -213,7 +211,7 @@ export const TaskForm: React.FC<{ open: boolean; onClose: () => void; task?: Tas
     const description = [preset?.description, preset?.source && `From ${preset.source}.`].filter(Boolean).join('\n\n');
     return {
       title: preset?.title ?? '', description, status: 'Ready', priority: preset?.priority ?? 'Normal', due: preset?.due ?? addDays(today(), 3), estimate: '', actual: '', projectId: preset?.projectId ?? '', unitId,
-      // A name from an example screen does not exist in a real company.
+      // Someone may have left since, so check before suggesting them.
       assigneeId: members.some((m) => m.id === preset?.assigneeId && m.status === 'active') ? preset?.assigneeId ?? '' : me.id, reviewerId: '', goalId: '', dependsOn: [], steps: '', accept: '',
     };
   };
@@ -243,7 +241,6 @@ export const TaskForm: React.FC<{ open: boolean; onClose: () => void; task?: Tas
 
   return (
     <FormDialog open={open} onClose={onClose} title={task ? 'Edit task' : 'New task'} wide form={form} save={task ? 'Save changes' : 'Create task'} onSave={() => void save()}>
-      {example && <Notice>This screen shows example data, but the task is real. It is added to {company.name}.</Notice>}
       <div className="ob-form">
         <Field label="What needs doing?" wide error={form.errorOf('title')}>
           <Input value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} placeholder="Start with a verb, for example: Call the school" />

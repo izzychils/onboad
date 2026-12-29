@@ -862,17 +862,37 @@
   font-size: 0.88rem;
 }
 
-.ob-sample-strip {
-  max-width: 1240px;
-  margin: 0 auto 1rem;
-  padding: 0.55rem 1rem;
-  border: 1px dashed var(--line-2);
-  border-radius: 14px;
-  font-size: 0.82rem;
+/* Marks a page whose part of the backend is not built yet. */
+.ob-soon {
+  margin-left: auto;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 650;
+  line-height: 17px;
+  background: var(--wash-2);
   color: var(--ink-2);
 }
 
+.ob-subpills .ob-soon,
+.ob-module-grid .ob-soon {
+  margin-left: 0.4rem;
+}
+
+.ob-module-grid .ob-soon {
+  margin-left: 0;
+}
+
+/* In line with the tag beside Messages. */
+.ob-subnav .ob-soon {
+  margin-right: 14px;
+}
+
+.ob-subpills .is-active .ob-soon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
 @media print {
-  .ob-reminder,
-  .ob-sample-strip { display: none !important; }
+  .ob-reminder { display: none !important; }
 }

@@ -9,6 +9,3 @@ export interface Names {
 
 export const NamesContext = createContext<Names>({ personName: () => 'Someone', photoOf: () => null, unitTag: () => undefined });
 export const useNames = () => useContext(NamesContext);
-
-/** True inside a screen that still shows example data on a real company. */
-export const ExampleContext = createContext(false);

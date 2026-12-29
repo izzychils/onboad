@@ -4,6 +4,7 @@ import {
   LifeBuoy, ListChecks, MessageCircle, PieChart, Receipt, Repeat, Scale, Settings, Sun, Table2, Target, Ticket, Upload, Users, Users2, Wallet, Wand2,
 } from 'lucide-react';
 import type { Can, Permission } from '../../lib/access';
+import { laterFor } from '../../lib/later';
 
 export interface NavLeaf {
   path: string;
@@ -78,8 +79,12 @@ export const NAV: NavGroup[] = [
 
 export const canSee = (leaf: NavLeaf, can: Can): boolean => !leaf.need || leaf.need.some(can);
 
+/** What this role can open. Pages that are not ready yet come last in their group. */
 export const navFor = (can: Can): NavGroup[] =>
-  NAV.map((group) => ({ ...group, children: group.children.filter((leaf) => canSee(leaf, can)) })).filter((group) => group.children.length > 0);
+  NAV.map((group) => {
+    const seen = group.children.filter((leaf) => canSee(leaf, can));
+    return { ...group, children: [...seen.filter((leaf) => !laterFor(leaf.path)), ...seen.filter((leaf) => laterFor(leaf.path))] };
+  }).filter((group) => group.children.length > 0);
 
 /** The most specific nav entry for a path such as "finance/invoices/i-3". */
 export const leafFor = (path: string): NavLeaf | undefined =>
@@ -100,7 +105,7 @@ export interface Creator {
   need?: Permission[];
 }
 
-export const CREATORS: Creator[] = [
+const CREATORS: Creator[] = [
   { label: 'Task', hint: 'Give someone a next step', to: 'work/tasks?new=1', icon: CheckSquare },
   { label: 'Message', hint: 'Start a direct message', to: 'messages?new=1', icon: MessageCircle },
   { label: 'Expense request', hint: 'Ask before you spend', to: 'finance/expenses?new=1', icon: Banknote },
@@ -111,3 +116,6 @@ export const CREATORS: Creator[] = [
   { label: 'Goal', hint: 'Set a target for the quarter', to: 'work/goals?new=1', icon: Target, need: ['goals.manage'] },
   { label: 'Person', hint: 'Invite someone to the company', to: 'people?new=1', icon: Users2, need: ['people.manage'] },
 ];
+
+/** What this role can start from the New button. */
+export const creatorsFor = (can: Can): Creator[] => CREATORS.filter((item) => (!item.need || item.need.some(can)) && !laterFor(item.to));

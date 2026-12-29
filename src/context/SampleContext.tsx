@@ -1,19 +1,19 @@
 import React, { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import type { ID, Member, QuarterId, TenantData, Unit } from '../types/workspace';
 import { DEFAULT_ORG, sampleSession, store } from '../demo/store';
-import { ActionError, SAMPLE } from '../lib/api/client';
+import { ActionError } from '../lib/api/client';
 import { refresh } from '../lib/api/query';
 import { canFor, scopeData, type Can } from '../lib/access';
 import { buildCashLines, buildLedger, paidByInvoice, type LedgerLine } from '../lib/finance';
 import { quarterOf, uid } from '../lib/format';
-import { ExampleContext, NamesContext, type Names } from './NamesContext';
+import { NamesContext, type Names } from './NamesContext';
 import { useToast } from './ToastContext';
 import { useWorkspace } from './WorkspaceContext';
 
 /**
- * Sample data for the screens whose part of the backend is not built yet:
- * support, chat, documents, contracts, tables, payroll, activity profit, rules
- * and search. They read `view` and write through `act`, in this browser only.
+ * Sample data for the screens whose part of the backend is not built yet: the
+ * ones listed in lib/later.ts. They read `view` and write through `act`, in this
+ * browser only. A site that is connected to the backend never shows them.
  */
 
 export { ActionError };
@@ -49,16 +49,14 @@ export const SampleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const toast = useToast();
   const live = useWorkspace();
   const tenants = useSyncExternalStore(store.subscribe, store.all);
-  const org = SAMPLE && tenants[live.org] ? live.org : DEFAULT_ORG;
+  const org = tenants[live.org] ? live.org : DEFAULT_ORG;
   const data = tenants[org];
 
-  // On a real company, borrow a sample person with the same role, under your name.
+  // Picking another person in the account menu changes `live.me`, so this looks again.
   const me = useMemo<Member>(() => {
     const active = data.members.filter((m) => m.status === 'active');
-    if (SAMPLE) return active.find((m) => m.id === sampleSession.get().memberId) ?? active[0];
-    const twin = active.find((m) => m.accessRole === live.me.accessRole) ?? active[0];
-    return { ...twin, name: live.me.name };
-  }, [data.members, live.me]);
+    return active.find((m) => m.id === live.me.id) ?? active.find((m) => m.id === sampleSession.get().memberId) ?? active[0];
+  }, [data.members, live.me.id]);
 
   const can = useMemo(() => canFor(me), [me]);
   const view = useMemo(() => scopeData(data, me), [data, me]);
@@ -79,7 +77,7 @@ export const SampleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       try {
         const next = change(store.get(org) ?? data, { me, now, can });
         store.set(org, { ...next, audit: [{ id: uid('au'), at: now, by: me.id, action: label, object }, ...next.audit] });
-        if (SAMPLE) void refresh();
+        void refresh();
         if (done) toast(done);
         return true;
       } catch (error) {
@@ -112,14 +110,7 @@ export const SampleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <NamesContext.Provider value={names}>
-      <SampleContext.Provider value={value}>
-        {!SAMPLE && (
-          <p className="ob-sample-strip" role="note">
-            Example data. This screen is not connected to your company yet, and what you change here stays in this browser.
-          </p>
-        )}
-        <ExampleContext.Provider value={!SAMPLE}>{children}</ExampleContext.Provider>
-      </SampleContext.Provider>
+      <SampleContext.Provider value={value}>{children}</SampleContext.Provider>
     </NamesContext.Provider>
   );
 };

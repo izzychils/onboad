@@ -1,7 +1,6 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Paperclip, Plus, Trash2 } from 'lucide-react';
-import { ExampleContext } from '../../context/NamesContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { call, changed, query } from '../../lib/api/client';
 import { useApi } from '../../lib/api/query';
@@ -76,21 +75,11 @@ interface TxFormProps {
 
 /** Records money that has already moved. Nothing here sends or collects it. */
 export const TxForm: React.FC<TxFormProps> = ({ open, ...props }) => {
-  const example = useContext(ExampleContext);
   const [used, setUsed] = useState(open);
   useEffect(() => { if (open) setUsed(true); }, [open]);
   // Its lists are only fetched once somebody opens it.
   if (!used && !open) return null;
-  return example ? <ExampleNote open={open} onClose={props.onClose} /> : <RealForm open={open} {...props} />;
-};
-
-const ExampleNote: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
-  const form = useForm();
-  return (
-    <FormDialog open={open} onClose={onClose} title="This screen shows example data" form={form} save="Close" onSave={onClose}>
-      <p>Its figures are not from your company, so nothing here can go into your books. Record real money under Transactions.</p>
-    </FormDialog>
-  );
+  return <RealForm open={open} {...props} />;
 };
 
 const RealForm: React.FC<TxFormProps> = ({ open, onClose, tx, preset, title, forBankRow, forExpense, forRecurring, onSaved }) => {

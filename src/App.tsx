@@ -15,8 +15,10 @@ import { ChooseCompany, CreateCompany } from './pages/auth/Companies';
 import { RequireSession, SessionProvider, homeFor, useSession } from './context/SessionContext';
 import { ToastProvider } from './context/ToastContext';
 import { lastPath } from './context/WorkspaceContext';
+import NotReady from './components/shell/NotReady';
 import WorkspaceLayout, { Guard } from './components/shell/WorkspaceLayout';
 import type { Permission } from './lib/access';
+import { isSample, laterFor } from './lib/later';
 
 /** Loads one named page from a file that holds several. */
 const named = <P extends object, K extends string>(load: () => Promise<Record<K, React.ComponentType<P>>>, name: K) =>
@@ -71,9 +73,9 @@ const Profile = lazy(() => import('./pages/workspace/Profile'));
 
 /**
  * Pages inside a company. Those with `need` open only for roles that hold one
- * of them. Those marked `sample` wait for a later step of the backend.
+ * of them. Those in LATER wait for a part of the backend that is not built yet.
  */
-const PAGES: Array<{ path: string; page: React.ComponentType; need?: Permission[]; sample?: boolean }> = [
+const PAGES: Array<{ path: string; page: React.ComponentType; need?: Permission[] }> = [
   { path: 'home', page: Today },
   { path: 'home/approvals', page: Approvals },
   { path: 'work/tasks', page: Tasks },
@@ -83,8 +85,8 @@ const PAGES: Array<{ path: string; page: React.ComponentType; need?: Permission[
   { path: 'work/goals', page: Goals },
   { path: 'work/review', page: Review },
   { path: 'work/onboarding', page: Onboarding },
-  { path: 'messages', page: Messages, sample: true },
-  { path: 'messages/:roomId', page: Messages, sample: true },
+  { path: 'messages', page: Messages },
+  { path: 'messages/:roomId', page: Messages },
   { path: 'finance', page: Overview, need: ['finance.overview'] },
   { path: 'finance/accounts', page: Accounts, need: ['ledger.view'] },
   { path: 'finance/transactions', page: Transactions, need: ['ledger.view'] },
@@ -96,25 +98,25 @@ const PAGES: Array<{ path: string; page: React.ComponentType; need?: Permission[
   { path: 'finance/receipts/:id', page: ReceiptDetail, need: ['ledger.view', 'invoice.view'] },
   { path: 'finance/budgets', page: Budgets, need: ['budget.view'] },
   { path: 'finance/expenses', page: Expenses },
-  { path: 'finance/activities', page: Activities, need: ['finance.overview'], sample: true },
-  { path: 'finance/payroll', page: Payroll, need: ['payroll.view'], sample: true },
-  { path: 'finance/my-pay', page: MyPay, sample: true },
+  { path: 'finance/activities', page: Activities, need: ['finance.overview'] },
+  { path: 'finance/payroll', page: Payroll, need: ['payroll.view'] },
+  { path: 'finance/my-pay', page: MyPay },
   { path: 'finance/reports', page: Statements, need: ['reports.finance'] },
   { path: 'customers', page: Customers, need: ['customers.view'] },
   { path: 'customers/:id', page: CustomerDetail, need: ['customers.view'] },
-  { path: 'support', page: Support, need: ['support.view'], sample: true },
+  { path: 'support', page: Support, need: ['support.view'] },
   { path: 'people', page: People },
   { path: 'people/teams', page: People },
-  { path: 'documents', page: Documents, sample: true },
-  { path: 'documents/:cabinetId', page: Documents, sample: true },
-  { path: 'contracts', page: Contracts, need: ['contracts.view'], sample: true },
-  { path: 'tables', page: Tables, need: ['tables.view'], sample: true },
-  { path: 'tables/:id', page: TableDetail, need: ['tables.view'], sample: true },
-  { path: 'resources', page: Resources, sample: true },
+  { path: 'documents', page: Documents },
+  { path: 'documents/:cabinetId', page: Documents },
+  { path: 'contracts', page: Contracts, need: ['contracts.view'] },
+  { path: 'tables', page: Tables, need: ['tables.view'] },
+  { path: 'tables/:id', page: TableDetail, need: ['tables.view'] },
+  { path: 'resources', page: Resources },
   { path: 'reports', page: Reports, need: ['reports.view'] },
-  { path: 'rules', page: Rules, need: ['settings.view'], sample: true },
+  { path: 'rules', page: Rules, need: ['settings.view'] },
   { path: 'settings', page: Settings, need: ['settings.view', 'audit.view'] },
-  { path: 'search', page: Search, sample: true },
+  { path: 'search', page: Search },
   { path: 'profile', page: Profile },
 ];
 
@@ -159,8 +161,9 @@ const App: React.FC = () => (
           <Route path="/account/security" element={<Suspense fallback={null}><Security /></Suspense>} />
           {Object.keys(MOVED).map((path) => <Route key={path} path={path} element={<Moved />} />)}
           <Route path="/o/:org" element={<WorkspaceLayout />}>
-            {PAGES.map(({ path, page: Page, need, sample }) => {
-              const page = sample ? <SampleProvider><Page /></SampleProvider> : <Page />;
+            {PAGES.map(({ path, page: Page, need }) => {
+              const later = laterFor(path);
+              const page = later ? <NotReady page={later} /> : isSample(path) ? <SampleProvider><Page /></SampleProvider> : <Page />;
               return <Route key={path} path={path} element={need ? <Guard need={need}>{page}</Guard> : page} />;
             })}
             <Route path="*" element={<Home />} />

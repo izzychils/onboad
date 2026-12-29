@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useApi } from '../../lib/api/query';
 import { useOrgNavigate, useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import { laterFor } from '../../lib/later';
 import type { GoalsPage } from '../../types/api';
 import { percent, quarterLabel } from '../../lib/format';
 import { Avatar } from '../ui/kit';
@@ -94,6 +95,7 @@ const Sidebar: React.FC = () => {
                   <Icon size={18} aria-hidden />
                   {!collapsed && <span>{group.label}</span>}
                   {count > 0 && <em>{count}</em>}
+                  {!collapsed && laterFor(group.children[0].path) && <small className="ob-soon">Soon</small>}
                 </Link>
                 {!collapsed && group.children.length > 1 && (
                   <button type="button" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} ${group.label} pages`} onClick={() => setPrefs({ openGroup: open ? 'none' : group.id })}>
@@ -111,6 +113,7 @@ const Sidebar: React.FC = () => {
                         <Link to={to(leaf.path)} className={leaf === activeLeaf ? 'is-active' : ''} aria-current={leaf === activeLeaf ? 'page' : undefined}>
                           {leaf === activeLeaf && <motion.i layoutId="subnav-dot" transition={spring} />}
                           {leaf.label}
+                          {laterFor(leaf.path) && <small className="ob-soon">Soon</small>}
                         </Link>
                       </li>
                     ))}

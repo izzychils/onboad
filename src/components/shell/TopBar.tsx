@@ -11,7 +11,7 @@ import type { CurrencyCode } from '../../types/api';
 import { ROLE_LABEL } from '../../lib/access';
 import { quarterLabel, relativeDay } from '../../lib/format';
 import { Avatar, Button, Field, Select } from '../ui/kit';
-import { CREATORS } from './nav';
+import { creatorsFor } from './nav';
 import { Popover } from './Popover';
 import { CompanySwitcher } from './Sidebar';
 
@@ -90,7 +90,7 @@ const QuickCreate: React.FC = () => {
       )}
     >
       {(close) =>
-        CREATORS.filter((item) => !item.need || item.need.some(can)).map((item) => (
+        creatorsFor(can).map((item) => (
           <button key={item.label} type="button" className="ob-menu-item" onClick={() => { close(); go(item.to); }}>
             <item.icon size={17} aria-hidden />
             <span>
@@ -232,7 +232,7 @@ const TopBar: React.FC<{ onSearch: () => void }> = ({ onSearch }) => (
     <ScopeFilter />
     <button type="button" className="ob-find" onClick={onSearch} aria-label="Search the workspace">
       <Search size={16} aria-hidden />
-      <span>Search people, tasks, invoices, messages</span>
+      <span>Search people, tasks, customers, invoices</span>
       <kbd>Ctrl K</kbd>
     </button>
     <QuickCreate />

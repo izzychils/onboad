@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import { laterFor } from '../../lib/later';
 import { Modal } from '../ui/overlay';
 import { groupFor, leafFor, navFor } from './nav';
 
@@ -21,7 +22,7 @@ export const SubNav: React.FC = () => {
       {group.children.map((item) => (
         <Link key={item.path} to={to(item.path)} className={item === leaf ? 'is-active' : ''} aria-current={item === leaf ? 'page' : undefined}>
           {item === leaf && <motion.span layoutId="subpill" className="ob-segmented-thumb" transition={spring} />}
-          <span>{item.label}</span>
+          <span>{item.label}{laterFor(item.path) && <small className="ob-soon">Soon</small>}</span>
         </Link>
       ))}
     </nav>
@@ -66,6 +67,7 @@ export const MobileNav: React.FC = () => {
               <Link to={to(leaf.path)} onClick={() => setSheet(false)}>
                 <leaf.icon size={20} aria-hidden />
                 {leaf.label}
+                {laterFor(leaf.path) && <small className="ob-soon">Soon</small>}
               </Link>
             </motion.div>
           ))}

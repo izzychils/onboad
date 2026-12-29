@@ -8,7 +8,8 @@ import { useApi } from '../../lib/api/query';
 import type { Customer, InvoicesPage, Project, Task, TransactionsPage } from '../../types/api';
 import { money } from '../../lib/format';
 import { useOrgNavigate, useSettled } from '../../lib/hooks';
-import { CREATORS, navFor } from './nav';
+import { laterFor } from '../../lib/later';
+import { creatorsFor, navFor } from './nav';
 
 interface Item {
   key: string;
@@ -49,8 +50,8 @@ export const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = 
 
   const items = useMemo<Item[]>(() => {
     const words = query.trim().toLowerCase();
-    const pages = navFor(can).flatMap((group) => group.children.map((leaf) => ({ key: leaf.path, group: 'Go to', title: leaf.label, detail: group.label === leaf.label ? undefined : group.label, icon: leaf.icon, to: leaf.path })));
-    const creators = CREATORS.filter((c) => !c.need || c.need.some(can)).map((c) => ({ key: `new-${c.label}`, group: 'Create', title: `New ${c.label.toLowerCase()}`, detail: c.hint, icon: c.icon, to: c.to }));
+    const pages = navFor(can).flatMap((group) => group.children.filter((leaf) => !laterFor(leaf.path)).map((leaf) => ({ key: leaf.path, group: 'Go to', title: leaf.label, detail: group.label === leaf.label ? undefined : group.label, icon: leaf.icon, to: leaf.path })));
+    const creators = creatorsFor(can).map((c) => ({ key: `new-${c.label}`, group: 'Create', title: `New ${c.label.toLowerCase()}`, detail: c.hint, icon: c.icon, to: c.to }));
     if (!words) return [...creators.slice(0, 4), ...pages.slice(0, 9)];
     const has = (text: string) => text.toLowerCase().includes(words);
     const group = 'Results';

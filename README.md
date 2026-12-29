@@ -32,9 +32,11 @@ Two things have to be true on the backend:
 
 Signing in sets a cookie that JavaScript cannot read. Nothing about signing in is kept in the browser's storage.
 
-### What still uses sample data
+### Pages the backend does not cover yet
 
-The backend covers steps 0 to 7 so far: sign-in, people, work, goals, customers and all of Finance up to the statements. Messages, support, documents, contracts, smart tables, the resource library, rules, search, activity profit, payroll and my pay show sample data and say so on the page.
+The backend covers steps 0 to 7 so far: sign-in, people, work, goals, customers and all of Finance up to the statements. These pages wait for a later step: messages, support, documents, contracts, smart tables, the resource library, rules, the search page, activity profit, payroll and my pay.
+
+On a connected site they are marked "Soon" and say what is coming. They never show example records. The list is in `src/lib/later.ts`. Once the backend covers a page, connect it and delete its line there, and the menu, the New button and search include it again.
 
 ## What is inside
 
@@ -72,7 +74,8 @@ Roles hide pages and actions in the interface. The backend decides what is reall
 | `src/context/SessionContext.tsx` | Who is signed in |
 | `src/context/WorkspaceContext.tsx` | The company on screen, its people, units and the role's permissions |
 | `src/demo/` | The stand-in backend for sample mode |
-| `src/lib/actions.ts`, `src/context/SampleContext.tsx` | Pages that the backend does not cover yet |
+| `src/lib/later.ts` | The pages the backend does not cover yet |
+| `src/lib/actions.ts`, `src/context/SampleContext.tsx` | How those pages work on the sample companies |
 | `src/data/seed*.ts` | The sample companies |
 | `src/styles/` | Workspace styles |
 
