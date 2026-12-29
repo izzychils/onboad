@@ -135,8 +135,8 @@ const Contact: React.FC = () => {
             <div>
               <h3>Website</h3>
               <p>
-                <a className="info-link" href="https://onboad.com">
-                  https://onboad.com
+                <a className="info-link" href="https://www.onboad.com/">
+                  https://www.onboad.com
                 </a>
               </p>
             </div>
