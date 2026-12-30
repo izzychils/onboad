@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import './StaggerTestimonials.css';
+import './StaggerCards.css';
 
 /**
- * Staggered testimonial stack with notched (clip-path) cards.
+ * A staggered stack of notched (clip-path) cards, one idea on each.
  *
  * Ported from the shadcn/Tailwind "stagger testimonials" recipe to this
  * project's conventions: hand-written CSS, no Tailwind tokens. The centre card
@@ -11,14 +11,16 @@ import './StaggerTestimonials.css';
  * forward when clicked or when the arrows are used.
  */
 
-export interface Testimonial {
-  quote: string;
+export interface StackCard {
+  text: string;
   name: string;
-  role: string;
+  note: string;
 }
 
-interface StaggerTestimonialsProps {
-  testimonials: Testimonial[];
+interface StaggerCardsProps {
+  cards: StackCard[];
+  /** What one card is, for the arrows and for screen readers: "role". */
+  noun: string;
 }
 
 /** 50px corner cut at 45° → hypotenuse of 50√2. */
@@ -27,7 +29,7 @@ const NOTCH_DIAGONAL = Math.sqrt(NOTCH * NOTCH * 2);
 
 interface CardProps {
   position: number;
-  testimonial: Testimonial;
+  card: StackCard;
   handleMove: (steps: number) => void;
   cardSize: number;
 }
@@ -43,14 +45,14 @@ const BrandMark: React.FC = () => (
   </span>
 );
 
-const TestimonialCard: React.FC<CardProps> = ({ position, testimonial, handleMove, cardSize }) => {
+const Card: React.FC<CardProps> = ({ position, card, handleMove, cardSize }) => {
   const isCenter = position === 0;
 
   return (
     <article
       role="button"
       tabIndex={0}
-      aria-label={`Read the testimonial from ${testimonial.name}`}
+      aria-label={`${card.name}. ${card.text}`}
       onClick={() => handleMove(position)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -80,25 +82,25 @@ const TestimonialCard: React.FC<CardProps> = ({ position, testimonial, handleMov
 
       <BrandMark />
 
-      <h3 className="stg-quote">&ldquo;{testimonial.quote}&rdquo;</h3>
+      <p className="stg-quote">{card.text}</p>
 
       <p className="stg-by">
-        {testimonial.name}
-        <span>{testimonial.role}</span>
+        {card.name}
+        <span>{card.note}</span>
       </p>
     </article>
   );
 };
 
-export const StaggerTestimonials: React.FC<StaggerTestimonialsProps> = ({ testimonials }) => {
+const StaggerCards: React.FC<StaggerCardsProps> = ({ cards, noun }) => {
   const [cardSize, setCardSize] = useState(365);
-  const [items, setItems] = useState<Array<Testimonial & { tempId: number }>>(() =>
-    testimonials.map((testimonial, index) => ({ ...testimonial, tempId: index }))
+  const [items, setItems] = useState<Array<StackCard & { tempId: number }>>(() =>
+    cards.map((card, index) => ({ ...card, tempId: index }))
   );
 
   useEffect(() => {
-    setItems(testimonials.map((testimonial, index) => ({ ...testimonial, tempId: index })));
-  }, [testimonials]);
+    setItems(cards.map((card, index) => ({ ...card, tempId: index })));
+  }, [cards]);
 
   useEffect(() => {
     const updateSize = () => {
@@ -132,12 +134,11 @@ export const StaggerTestimonials: React.FC<StaggerTestimonialsProps> = ({ testim
   return (
     <div className="stg-stage">
       {items.map((item, index) => {
-        const position =
-          items.length % 2 ? index - (items.length + 1) / 2 : index - items.length / 2;
+        const position = index - Math.floor(items.length / 2);
         return (
-          <TestimonialCard
+          <Card
             key={item.tempId}
-            testimonial={item}
+            card={item}
             handleMove={handleMove}
             position={position}
             cardSize={cardSize}
@@ -151,7 +152,7 @@ export const StaggerTestimonials: React.FC<StaggerTestimonialsProps> = ({ testim
             type="button"
             className="stg-arrow"
             onClick={() => handleMove(-1)}
-            aria-label="Previous testimonial"
+            aria-label={`Previous ${noun}`}
           >
             <ChevronLeft size={22} />
           </button>
@@ -159,7 +160,7 @@ export const StaggerTestimonials: React.FC<StaggerTestimonialsProps> = ({ testim
             type="button"
             className="stg-arrow"
             onClick={() => handleMove(1)}
-            aria-label="Next testimonial"
+            aria-label={`Next ${noun}`}
           >
             <ChevronRight size={22} />
           </button>
@@ -169,4 +170,4 @@ export const StaggerTestimonials: React.FC<StaggerTestimonialsProps> = ({ testim
   );
 };
 
-export default StaggerTestimonials;
+export default StaggerCards;

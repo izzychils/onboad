@@ -1,11 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Landing from './pages/Landing';
-import About from './pages/About';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
-import TermsAndConditions from './pages/TermsAndConditions';
-import Contact from './pages/Contact';
+import { PublicLayout } from './components/public/Public';
 import SignIn from './pages/auth/SignIn';
 import SignUp from './pages/auth/SignUp';
 import SecondStep from './pages/auth/SecondStep';
@@ -23,6 +19,16 @@ import { isSample, laterFor } from './lib/later';
 /** Loads one named page from a file that holds several. */
 const named = <P extends object, K extends string>(load: () => Promise<Record<K, React.ComponentType<P>>>, name: K) =>
   lazy(() => load().then((file) => ({ default: file[name] })));
+
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
+const Help = lazy(() => import('./pages/public/Help'));
+const Templates = lazy(() => import('./pages/public/Templates'));
+const UseCases = lazy(() => import('./pages/public/UseCases'));
+const Changelog = lazy(() => import('./pages/public/Changelog'));
 
 const Security = lazy(() => import('./pages/auth/Security'));
 const SampleProvider = named(() => import('./context/SampleContext'), 'SampleProvider');
@@ -138,12 +144,18 @@ const To: React.FC<{ path: string }> = ({ path }) => <Navigate to={path + useLoc
 const App: React.FC = () => (
   <BrowserRouter>
     <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
-      <Route path="/contact" element={<Contact />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/templates" element={<Templates />} />
+        <Route path="/use-cases" element={<UseCases />} />
+        <Route path="/changelog" element={<Changelog />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+      </Route>
       <Route path="/signin" element={<To path="/sign-in" />} />
       <Route path="/signup" element={<To path="/sign-up" />} />
       <Route element={<ToastProvider><SessionProvider /></ToastProvider>}>

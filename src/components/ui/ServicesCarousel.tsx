@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import './ServicesCarousel.css';
@@ -20,6 +21,8 @@ export interface Service {
   description: string;
   icon: React.ElementType;
   tone: ServiceTone;
+  /** Where its link goes. */
+  to: string;
 }
 
 interface ServicesCarouselProps {
@@ -96,10 +99,10 @@ const ServiceCard: React.FC<{ service: Service; index: number; isActive: boolean
           <p>{service.description}</p>
         </div>
 
-        <a className="svc-card-link" href="#showcase" onClick={(e) => e.stopPropagation()}>
+        <Link className="svc-card-link" to={service.to} onClick={(e) => e.stopPropagation()}>
           See it in action
-          <ArrowRight size={14} />
-        </a>
+          <ArrowRight size={14} aria-hidden />
+        </Link>
       </article>
     </motion.div>
   );

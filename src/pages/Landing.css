@@ -16,7 +16,11 @@
 
   position: relative;
   min-height: 100vh;
+  /* clip, so the lists at the side of a long page can stay in view */
   overflow-x: hidden;
+  overflow-x: clip;
+  /* its own layer, so the backdrop sits in front of this fill and can be seen */
+  isolation: isolate;
   color: var(--ink);
   background: #f7f8fa;
 }
@@ -478,23 +482,11 @@
   transform: translateY(-1px);
 }
 
-.landing-page .mobile-btn-ghost {
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(10, 10, 11, 0.14);
-  color: var(--ink);
-}
-
-.landing-page .mobile-btn-primary {
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(10, 10, 11, 0.25);
-}
-
 /* ================================================================== hero */
 
 .landing-page .lp-hero {
   position: relative;
-  padding: 10.5rem 1.5rem 3.5rem;
+  padding: 9.6rem 1.5rem 2rem;
 }
 
 .landing-page .lp-hero-inner {
@@ -530,8 +522,8 @@
 
 .landing-page .lp-hero-note {
   margin-top: 1.1rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 
 /* Buttons */
@@ -625,7 +617,7 @@
 }
 
 .tag-amara {
-  top: -30px;
+  top: 10px;
   right: 7%;
   background: var(--ink);
   color: #fff;
@@ -893,6 +885,7 @@
 }
 
 .landing-page .app-side-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -903,11 +896,16 @@
   color: var(--text-secondary);
 }
 
-.landing-page .app-side-item:first-child {
-  background: transparent;
-  border: 1px solid rgba(10, 10, 11, 0.14);
+.landing-page .app-side-item.is-on {
   color: var(--ink);
   font-weight: 600;
+}
+
+.landing-page .app-side-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(10, 10, 11, 0.2);
+  border-radius: 9px;
 }
 
 .landing-page .app-side-badge {
@@ -965,7 +963,9 @@
   margin-bottom: 1.1rem;
 }
 
-.landing-page .app-topbar h3 {
+
+.landing-page .tour-title {
+  display: block;
   font-size: 1.02rem;
   font-weight: 700;
   color: var(--ink);
@@ -1019,7 +1019,8 @@
   gap: 1.1rem;
 }
 
-.landing-page .checklist-group h4 {
+.landing-page .tour-label {
+  display: block;
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -1153,63 +1154,7 @@
   color: var(--text-muted);
 }
 
-/* reports view */
-.landing-page .app-reports {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 1rem;
-  align-items: stretch;
-}
-
-.landing-page .report-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.7rem;
-  height: 240px;
-  padding: 1rem 1.1rem 0.7rem;
-  background: transparent;
-  border: 1px solid rgba(10, 10, 11, 0.09);
-  border-radius: 14px;
-}
-
-.landing-page .report-bar-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  height: 100%;
-}
-
-.landing-page .report-bar-wrap span {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-.landing-page .report-bar {
-  width: 100%;
-  border-radius: 7px 7px 3px 3px;
-  background: linear-gradient(180deg, #2c2f35 0%, var(--ink) 100%);
-  animation: barGrow 0.9s ease both;
-  transform-origin: bottom;
-}
-
-@keyframes barGrow {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-.landing-page .report-side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
+/* figures in the tour */
 .landing-page .report-kpi {
   flex: 1;
   padding: 0.75rem 0.9rem;
@@ -1241,6 +1186,8 @@
 }
 
 .landing-page .case-item {
+  position: relative;
+  overflow: hidden;
   text-align: left;
   padding: 0.95rem 1rem;
   border-radius: 15px;
@@ -1269,19 +1216,38 @@
   font-weight: 700;
 }
 
-.landing-page .case-item p {
-  margin-top: 0.5rem;
+.landing-page .case-text {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0.3s;
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--text-secondary);
+}
+
+.landing-page .case-item.is-active .case-text {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.landing-page .case-text > span {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.landing-page .case-text > span > span {
+  display: block;
+  padding-top: 0.45rem;
 }
 
 .landing-page .case-link {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  margin-top: auto;
-  padding: 0.85rem 1rem;
+  padding: 0.6rem 0.8rem;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--ink);
@@ -1340,18 +1306,6 @@
     grid-template-columns: 1fr;
   }
 
-  .landing-page .showcase-cases {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .landing-page .case-item {
-    flex: 1 1 220px;
-  }
-
-  .landing-page .case-link {
-    margin-top: 0;
-  }
 }
 
 @media (max-width: 860px) {
@@ -1361,10 +1315,6 @@
 
   .landing-page .app-sidebar {
     display: none;
-  }
-
-  .landing-page .app-reports {
-    grid-template-columns: 1fr;
   }
 
   .landing-page .stats-strip {
@@ -1592,8 +1542,8 @@
 }
 
 .landing-page .imagine-note {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 
 /* =============================================================== features */
@@ -1636,7 +1586,7 @@
   text-align: center;
 }
 
-.landing-page .pain-inner > h2 {
+.landing-page .pain-head h2 {
   font-size: clamp(1.9rem, 4.4vw, 3.1rem);
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -2002,11 +1952,11 @@
 
 .landing-page .lp-footer-columns {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.6rem;
 }
 
-.landing-page .lp-footer-column h4 {
+.landing-page .lp-footer-column h2 {
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -2102,7 +2052,7 @@
     padding: 3.5rem 1.25rem 1.5rem;
   }
 
-  .landing-page .pain-inner > h2 {
+  .landing-page .pain-head h2 {
     margin-bottom: 2rem;
   }
 

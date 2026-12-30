@@ -10,6 +10,10 @@ User-agent: *
 Allow: /
 Allow: /about
 Allow: /contact
+Allow: /help
+Allow: /templates
+Allow: /use-cases
+Allow: /changelog
 Allow: /privacy
 Allow: /terms
 Allow: /terms-and-conditions

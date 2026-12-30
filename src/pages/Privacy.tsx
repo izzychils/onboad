@@ -1,127 +1,52 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Shield } from 'lucide-react';
-import './StaticPage.css';
+import { LegalPage, type Clause } from '../components/public/Legal';
 
-const Privacy: React.FC = () => {
-  return (
-    <div className="static-page">
-      <div className="static-header">
-        <Link to="/" className="static-brand">
-          <img src="/logo.jpg" alt="" />
-          <span>Onboad</span>
-        </Link>
-        <Link to="/" className="back-link">
-          <ArrowLeft size={18} />
-          Back to home
-        </Link>
-      </div>
+const CLAUSES: Clause[] = [
+  { id: 'who', title: 'Who is responsible', body: <p>Your organisation decides what is entered in its workspace and is the data controller for it. Onboad provides the platform and acts as a data processor for that content. For account and usage data about the platform itself, we are the controller.</p> },
+  {
+    id: 'collect', title: 'Information we collect',
+    body: (
+      <ul>
+        <li><strong>Account and profile data:</strong> name, work email, phone number, picture, job title, department, manager, first day and role.</li>
+        <li><strong>Work data:</strong> tasks, projects, goals, comments, onboarding steps, approvals and the dates that belong to them.</li>
+        <li><strong>Financial records your organisation keeps:</strong> transactions, invoices, receipts, budgets, expense requests and bank statement lines it brings in. We do not ask for bank passwords or card details.</li>
+        <li><strong>Customer records your organisation keeps:</strong> the names, contact details, stage, follow-ups and invoices of the people and companies it works with.</li>
+        <li><strong>Reports:</strong> figures worked out from the above, such as work finished on time, or revenue and costs.</li>
+        <li><strong>Security data:</strong> sign-in times, the browser and device used, and a record of who changed what.</li>
+      </ul>
+    ),
+  },
+  {
+    id: 'use', title: 'How we use information',
+    body: (
+      <ul>
+        <li>To show each person their work, and to let people with the right role see the work, records and reports they are responsible for.</li>
+        <li>To send emails the service needs, such as confirming an address, an invitation, a password reset, a security notice or an onboarding reminder.</li>
+        <li>To secure the service, support users and fix problems.</li>
+        <li>To improve the product using aggregated, non-identifying statistics.</li>
+      </ul>
+    ),
+  },
+  { id: 'see', title: 'Who can see your information', body: <p>Inside your organisation, what someone sees depends on the role and the units they were given. Owners and admins choose these. Colleagues can see each other in the directory, and your organisation decides whether contact details are shown there. Our staff access data only when needed for support or security. We do not sell personal data.</p> },
+  { id: 'providers', title: 'Service providers', body: <p>We use trusted providers for hosting, storage, email and notifications. They may process data only on our instructions and must protect it.</p> },
+  { id: 'cookies', title: 'Cookies', body: <p>When you sign in, we set one cookie that keeps you signed in: for 12 hours, or for 30 days if you ask us to remember you. The site also keeps small choices on your own device, such as the view you used last. We do not use advertising cookies.</p> },
+  { id: 'security', title: 'Storage and security', body: <p>We use encryption in transit, role-based access control and backups. People can add a second step to their sign-in. Data may be processed outside Nigeria, and where that happens we require protection equal to the NDPA standard.</p> },
+  { id: 'retention', title: 'Retention', body: <p>Data is kept while your organisation uses Onboad and as long as the law requires. When an organisation ends its account, or on a valid instruction from the employer, we delete or anonymise the data within a reasonable time.</p> },
+  { id: 'rights', title: 'Your rights', body: <p>You may ask to access, correct, delete, restrict or export your personal data, object to processing and withdraw consent. For information your employer or a company you deal with keeps in Onboad, please contact them first. You may also <Link to="/contact">contact us</Link>, and you may complain to the Nigeria Data Protection Commission.</p> },
+  { id: 'children', title: 'Children', body: <p>Onboad is for working adults. We do not knowingly collect data from anyone under 18.</p> },
+  { id: 'changes', title: 'Changes', body: <p>We may update this policy and will notify users in the product or by email.</p> },
+];
 
-      <motion.div
-        className="static-content legal-content"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="legal-header">
-          <Shield size={48} />
-          <h1>Privacy Policy</h1>
-          <p className="legal-date">Nigeria Data Protection Act (NDPA)</p>
-        </div>
-        
-        <div className="intro-text">
-          <p>
-            <strong>Onboad</strong> ("we", "us", "our"), processes employee and employer information to run onboarding. This policy explains what we collect, why, who sees it and your rights under the Nigeria Data Protection (NDPA).
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>1. Who is responsible</h2>
-          <p>
-            The employer (your organisation) decides what onboarding data is collected and is the data controller. Onboad provides the platform and acts as a data processor for that content. For account and usage data about the platform itself, we are the controller.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>2. Information we collect</h2>
-          <ul>
-            <li><strong>Account and profile data:</strong> name, work email, phone number, job title, department, manager, start date and role (employee, manager or admin).</li>
-            <li><strong>Onboarding data:</strong> task status and completion, due dates, timeline events, notifications and nudges sent to you.</li>
-            <li><strong>Documents and resources:</strong> files, links and videos uploaded by admins, and any documents employees submit for onboarding tasks.</li>
-            <li><strong>Reports and analytics:</strong> completion rates, bottleneck and department readiness figures derived from the above.</li>
-            <li><strong>Technical data:</strong> device and browser type, log-in times and error logs.</li>
-          </ul>
-        </div>
-
-        <div className="legal-section">
-          <h2>3. How we use information</h2>
-          <ul>
-            <li>To show each employee their tasks and progress, and to let admins and managers monitor onboarding.</li>
-            <li>To send reminders and nudges, and to produce weekly reports.</li>
-            <li>To secure the service, support users and fix problems.</li>
-            <li>To improve the product using aggregated, non-identifying statistics.</li>
-          </ul>
-        </div>
-
-        <div className="legal-section">
-          <h2>4. Who can see your information</h2>
-          <p>
-            Employees see their own tasks and profile. Managers and admins of your organisation can see onboarding progress for the people they oversee. Our staff access data only when needed for support or security. We do not sell personal data.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>5. Service providers</h2>
-          <p>
-            We use trusted providers for hosting, storage, email and notifications. They may process data only on our instructions and must protect it.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>6. Storage and security</h2>
-          <p>
-            We use encryption in transit, role-based access control and backups. Data may be processed outside Nigeria, and where that happens we require protection equal to the NDPA standard.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>7. Retention</h2>
-          <p>
-            Data is kept while your organisation uses Onboad and as long as the law requires. When an organisation ends its account, or on a valid instruction from the employer, we delete or anonymise the data within a reasonable time.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>8. Your rights</h2>
-          <p>
-            You may ask to access, correct, delete, restrict or export your personal data, object to processing and withdraw consent. For employment-related data, please first contact your employer's HR team; you may also contact us, and you may complain to the Nigeria Data Protection Commission.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>9. Children</h2>
-          <p>
-            Onboad is for working adults. We do not knowingly collect data from anyone under 18.
-          </p>
-        </div>
-
-        <div className="legal-section">
-          <h2>10. Changes</h2>
-          <p>
-            We may update this policy and will notify users in the product or by email.
-          </p>
-        </div>
-
-        <div className="cta-block">
-          <h3>Questions about privacy?</h3>
-          <Link to="/contact" className="btn-cta">
-            Contact us
-          </Link>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
+const Privacy: React.FC = () => (
+  <LegalPage
+    title="Privacy policy"
+    description="What Onboad collects, why, who can see it and your rights under the Nigeria Data Protection Act."
+    lead="What we collect, why we need it, who can see it, and your rights under the Nigeria Data Protection Act (NDPA). “We” means Onboad."
+    updated="30 December 2026"
+    short={['Your organisation’s records belong to your organisation.', 'People see only what their role allows.', 'We never sell personal data or use advertising cookies.', 'You can ask to see, correct, export or delete your data.']}
+    clauses={CLAUSES}
+  />
+);
 
 export default Privacy;

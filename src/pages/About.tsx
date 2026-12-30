@@ -1,110 +1,99 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Users, Target, Lightbulb, Shield } from 'lucide-react';
-import './StaticPage.css';
+import { ArrowRight, CheckSquare, Contact, Eye, Heart, MapPin, MessageSquare, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { CtaPanel, PageHero, usePublicPage } from '../components/public/Public';
+import { EASE, Reveal } from '../components/public/motion';
+
+const VALUES = [
+  { icon: MessageSquare, title: 'Plain words', text: 'If a page needs a manual, we have not finished it. Buttons say what they do, and so do the figures.' },
+  { icon: Eye, title: 'Show where it came from', text: 'Every total opens to the records behind it. Nobody has to trust a number they cannot check.' },
+  { icon: ShieldCheck, title: 'Careful with money', text: 'Large payments need two people, posted records are never deleted, and Onboad never moves money itself.' },
+  { icon: Heart, title: 'Honest about what is missing', text: 'Unfinished pages say “Coming soon”, and our news page lists them, so you always know what works.' },
+];
+
+const BUILT_FOR = [
+  { icon: CheckSquare, title: 'Work', text: 'Tasks, projects, a calendar and goals, each with a clear owner.' },
+  { icon: Wallet, title: 'Money', text: 'Invoices, budgets, bank matching and statements from one set of books.' },
+  { icon: Contact, title: 'Customers', text: 'Everyone you sell to, from the first call to the renewal.' },
+  { icon: Users, title: 'People', text: 'A directory, teams, roles and a planned first month for new people.' },
+];
+
+const STORY = [
+  { when: 'October 2026', title: 'It began with first weeks', text: 'The first version was a checklist for new people: what to do, by when, and who helps. Everyone could see the same list.' },
+  { when: 'The next question', title: 'It is never only onboarding', text: 'Invoices, budgets and customers raise the same two questions: who has it, and what happened to it?' },
+  { when: 'December 2026', title: 'One place for the company', text: 'Work, approvals, money, customers and people moved into one workspace with the same rules and the same records.' },
+];
+
+/** The five parts, slowly circling the name. */
+const Orbit: React.FC = () => (
+  <div className="pg-orbit">
+    <span className="pg-orbit-ring" /><span className="pg-orbit-ring is-inner" />
+    <motion.div className="pg-orbit-turn" animate={{ rotate: 360 }} transition={{ duration: 44, repeat: Infinity, ease: 'linear' }}>
+      {BUILT_FOR.map((part, i) => (
+        <span key={part.title} className="pg-orbit-stop" style={{ transform: `rotate(${i * 90}deg) translateY(calc(var(--orbit) * -1)) rotate(${i * -90}deg)` }}>
+          <motion.span style={{ x: '-50%', y: '-50%' }} animate={{ rotate: -360 }} transition={{ duration: 44, repeat: Infinity, ease: 'linear' }}><part.icon size={20} />{part.title}</motion.span>
+        </span>
+      ))}
+    </motion.div>
+    <img src="/logo.jpg" alt="" />
+  </div>
+);
 
 const About: React.FC = () => {
+  usePublicPage('About us | Onboad', 'Onboad is made in Rivers State, Nigeria, for growing companies that want their work, money, customers and people in one place.');
   return (
-    <div className="static-page">
-      <div className="static-header">
-        <Link to="/" className="static-brand">
-          <img src="/logo.jpg" alt="" />
-          <span>Onboad</span>
-        </Link>
-        <Link to="/" className="back-link">
-          <ArrowLeft size={18} />
-          Back to home
-        </Link>
-      </div>
+    <>
+      <PageHero eyebrow="About us" title="We make the everyday side of a company calm" lead="Onboad is one workspace for work, money, customers and people. We build it in Nigeria for growing companies that have run out of spreadsheets." art={<Orbit />}>
+        <span className="pg-place"><MapPin size={16} aria-hidden />Rivers State, Nigeria</span>
+      </PageHero>
 
-      <motion.div
-        className="static-content"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-      >
-        <p className="page-eyebrow">Company</p>
-        <h1>About Us</h1>
-        
-        <div className="intro-text">
-          <p>
-            <strong>Onboad</strong> is a new-employee onboarding and task assignment and completion tool/portal that helps teams welcome people faster, keep every task on track and give HR a clear view of who is ready.
-          </p>
+      <section className="pg-section">
+        <Reveal className="pg-quote">
+          <p>A company should not depend on who remembers what. When work, decisions and money are written down in one place, people argue less and finish more.</p>
+          <span>Why we make Onboad</span>
+        </Reveal>
+      </section>
+
+      <section className="pg-section">
+        <Reveal className="section-header"><p className="section-eyebrow">Our story</p><h2>From a first week to the whole company</h2></Reveal>
+        <div className="pg-story">
+          <motion.span className="pg-story-line" aria-hidden initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 1.3, ease: EASE }} />
+          {STORY.map((part, i) => (
+            <Reveal key={part.title} delay={i * 0.16} className="pg-story-step">
+              <span className="pg-story-dot" aria-hidden />
+              <small>{part.when}</small>
+              <h3>{part.title}</h3>
+              <p>{part.text}</p>
+            </Reveal>
+          ))}
         </div>
+      </section>
 
-        <div className="section-block">
-          <div className="block-icon">
-            <Target size={32} />
-          </div>
-          <h2>Our mission</h2>
-          <p>
-            To make the first days at a company clear, friendly and well organised, so new hires feel confident and managers stop chasing paperwork.
-          </p>
+      <section className="pg-section">
+        <Reveal className="section-header"><p className="section-eyebrow">What we build</p><h2>Four things every company has</h2><p className="section-sub">They are usually kept in four different tools. We keep them together.</p></Reveal>
+        <div className="pg-grid is-four">
+          {BUILT_FOR.map((part, i) => (
+            <Reveal key={part.title} delay={i * 0.08} className="pain-card"><span className="pain-icon"><part.icon size={18} aria-hidden /></span><h3>{part.title}</h3><p>{part.text}</p></Reveal>
+          ))}
         </div>
+        <p className="lp-more"><Link to="/#showcase">See it move on the home page<ArrowRight size={16} aria-hidden /></Link></p>
+      </section>
 
-        <div className="section-block">
-          <div className="block-icon">
-            <Lightbulb size={32} />
-          </div>
-          <h2>The problem we solve</h2>
-          <p>
-            Onboarding is often scattered across emails, spreadsheets and chat messages. New hires miss documents, equipment is not ready, and managers only learn about delays when it is too late.
-          </p>
+      <section className="pg-section">
+        <Reveal className="section-header"><p className="section-eyebrow">What we care about</p><h2>How we decide what to build</h2></Reveal>
+        <div className="pg-grid is-two">
+          {VALUES.map((value, i) => (
+            <Reveal key={value.title} from={i % 2 ? 'right' : 'left'} delay={(i % 2) * 0.08} className="pg-value">
+              <span className="step-icon"><value.icon size={22} aria-hidden /></span>
+              <div><h3>{value.title}</h3><p>{value.text}</p></div>
+            </Reveal>
+          ))}
         </div>
+      </section>
 
-        <div className="features-overview">
-          <h2>What we offer</h2>
-          
-          <div className="feature-section">
-            <h3>
-              <Users size={24} />
-              For new employees
-            </h3>
-            <ul>
-              <li>A personalised dashboard with animated progress rings.</li>
-              <li>A checklist of tasks by category: Documents, Orientation, Equipment and Training.</li>
-              <li>A resource library with company policies, benefits guides and IT setup documents.</li>
-              <li>A profile page with your onboarding timeline.</li>
-            </ul>
-          </div>
-
-          <div className="feature-section">
-            <h3>
-              <Shield size={24} />
-              For managers and admins
-            </h3>
-            <ul>
-              <li>A team overview showing completion rates for every employee, filtered by department.</li>
-              <li>Automated and custom nudges for people with pending tasks.</li>
-              <li>Weekly reports with bottleneck analysis and department readiness.</li>
-              <li>Tools to create tasks for all new hires and to upload, edit and manage resources such as PDFs, videos and links.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="section-block">
-          <h2>Our design</h2>
-          <p>
-            Onboad uses a modern glass-style interface with smooth animations and a deep purple and indigo palette, so everyday HR work feels calm and polished.
-          </p>
-        </div>
-
-        <div className="section-block">
-          <h2>Privacy and improvement</h2>
-          <p>
-            We treat the personal and employment information in Onboad with care, and we keep improving the product with the feedback of the teams who use it.
-          </p>
-        </div>
-
-        <div className="cta-block">
-          <h3>Ready to try Onboad?</h3>
-          <Link to="/dashboard" className="btn-cta">
-            Get started
-          </Link>
-        </div>
-      </motion.div>
-    </div>
+      <CtaPanel title="Come and see it for yourself" text="Create a workspace, or write to us with the part of your week that takes too long." />
+    </>
   );
 };
 
