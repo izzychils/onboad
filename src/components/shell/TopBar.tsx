@@ -6,11 +6,13 @@ import { useSession } from '../../context/SessionContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { SAMPLE, send } from '../../lib/api/client';
 import { forget, refresh } from '../../lib/api/query';
-import { useOrgNavigate, useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import { askForAlerts, useAlerts } from '../../lib/alerts';
+import { useOrgNavigate, useOrgPath } from '../../lib/hooks';
 import type { CurrencyCode } from '../../types/api';
 import { ROLE_LABEL } from '../../lib/access';
 import { quarterLabel, relativeDay } from '../../lib/format';
 import { Avatar, Button, Field, Select } from '../ui/kit';
+import { PushOffer } from './DeviceNotifications';
 import { creatorsFor } from './nav';
 import { Popover } from './Popover';
 import { CompanySwitcher } from './Sidebar';
@@ -107,17 +109,16 @@ const QuickCreate: React.FC = () => {
 const Notifications: React.FC = () => {
   const { at } = useWorkspace();
   const go = useOrgNavigate();
-  const { notifications } = useSampleAlerts();
-  const count = notifications.filter((n) => !n.read).length;
-  const items = notifications.slice(0, 12);
-  const markRead = (ids: string[]) => void send('POST', at('/sample-alerts/read'), { ids }).then(() => refresh('/sample-alerts'));
+  const { alerts, unread: count, ready, loading } = useAlerts();
+  const items = alerts.slice(0, 12);
+  const markRead = (what: { ids: string[] } | { all: true }) => void send('POST', at('/alerts/read'), what).then(() => refresh('/alerts'), () => undefined);
 
   return (
     <Popover
       label="Notifications"
       width={360}
       button={({ open, toggle }) => (
-        <button type="button" className="ob-round" onClick={toggle} aria-expanded={open} aria-label={`Notifications, ${count} unread`}>
+        <button type="button" className="ob-round" onClick={() => { askForAlerts(); toggle(); }} aria-expanded={open} aria-label={`Notifications, ${count} unread`}>
           <Bell size={18} />
           {count > 0 && (
             <motion.em key={count} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 20 }}>
@@ -132,12 +133,12 @@ const Notifications: React.FC = () => {
           <div className="ob-pop-head">
             <strong>Notifications</strong>
             {count > 0 && (
-              <button type="button" className="ob-link" onClick={() => markRead(items.map((n) => n.id))}>
+              <button type="button" className="ob-link" onClick={() => markRead({ all: true })}>
                 Mark all read
               </button>
             )}
           </div>
-          {items.length === 0 && <p className="ob-pop-empty">{SAMPLE ? 'Nothing yet. Mentions, approvals and reminders will show up here.' : 'Alerts are not live yet. Open Approvals to see what waits for you.'}</p>}
+          {items.length === 0 && <p className="ob-pop-empty">{loading ? 'Looking' : ready ? 'Nothing yet. Mentions, approvals and reminders will show up here.' : 'Alerts are not live yet. Open Approvals to see what waits for you.'}</p>}
           {items.map((item) => (
             <button
               key={item.id}
@@ -145,7 +146,7 @@ const Notifications: React.FC = () => {
               className={`ob-menu-item ob-notification ${item.read ? '' : 'is-new'}`}
               onClick={() => {
                 close();
-                if (!item.read) markRead([item.id]);
+                if (!item.read) markRead({ ids: [item.id] });
                 go(item.link);
               }}
             >
@@ -159,6 +160,7 @@ const Notifications: React.FC = () => {
               </span>
             </button>
           ))}
+          {ready && <PushOffer />}
         </>
       )}
     </Popover>

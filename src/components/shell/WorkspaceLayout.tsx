@@ -1,13 +1,14 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig, motion } from 'framer-motion';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { CloudOff, Lock, ShieldCheck } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { WorkspaceProvider, useWorkspace } from '../../context/WorkspaceContext';
 import type { Permission } from '../../lib/access';
 import { SAMPLE, send } from '../../lib/api/client';
-import { useOrgPath } from '../../lib/hooks';
+import { useOnline, useOrgPath } from '../../lib/hooks';
 import { Button, Empty, LinkButton, Page } from '../ui/kit';
+import { PageBoundary } from './AppHost';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav, SubNav } from './MobileNav';
 import Sidebar from './Sidebar';
@@ -18,6 +19,7 @@ import '../../styles/modules.css';
 import '../../styles/work.css';
 import '../../styles/finance.css';
 import '../../styles/more.css';
+import '../../styles/app.css';
 
 const Loading: React.FC = () => (
   <div className="ob-page" aria-busy="true" aria-label="Loading">
@@ -69,6 +71,16 @@ const TwoFactorReminder: React.FC = () => {
   );
 };
 
+const OfflineNote: React.FC = () => {
+  if (useOnline()) return null;
+  return (
+    <motion.div className="ob-reminder ob-offline" role="status" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+      <CloudOff size={18} aria-hidden />
+      <p>You are offline. You can read what is on screen, but nothing new will load or save until you are back.</p>
+    </motion.div>
+  );
+};
+
 const Shell: React.FC = () => {
   const { org, me, prefs, setPrefs } = useWorkspace();
   const { pathname, search } = useLocation();
@@ -110,12 +122,15 @@ const Shell: React.FC = () => {
       <div className="ob-body">
         <TopBar onSearch={() => setFinding(true)} />
         <SubNav />
+        <OfflineNote />
         <TwoFactorReminder />
         {/* A new company or person means new data, so every page starts again. */}
         <main id="main" key={`${org}:${me.id}`} tabIndex={-1}>
-          <Suspense fallback={<Loading />}>
-            <Outlet />
-          </Suspense>
+          <PageBoundary at={pathname}>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+          </PageBoundary>
         </main>
         {SAMPLE && (
           <motion.p className="ob-sample" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>

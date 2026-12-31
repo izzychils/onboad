@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RotateCw } from 'lucide-react';
 import { ActionError, onAuthProblem, send } from '../lib/api/client';
 import { forget } from '../lib/api/query';
+import { leaveDevice } from '../lib/push';
 import type { Me } from '../types/api';
 
 /* Who is signed in. The cookie itself cannot be read here, so the only way to
@@ -59,7 +60,7 @@ export const SessionProvider: React.FC = () => {
 
   const signOut = useCallback(async (stay = false) => {
     // A lost connection must not keep someone signed in on screen.
-    await send('POST', '/auth/sign-out').catch(() => undefined);
+    await Promise.all([send('POST', '/auth/sign-out').catch(() => undefined), leaveDevice()]);
     forget();
     setState({ status: 'out', me: null, problem: null });
     if (!stay) navigate('/sign-in', { replace: true });
@@ -81,7 +82,7 @@ export const useSession = (): SessionValue => {
 
 /** Only addresses inside the app, so a link cannot send people to another site after signing in. */
 export const safeNext = (next: string | null): string | null =>
-  next && /^\/(o\/|account\/|invite\?|create-company|choose-company)/.test(next) && !next.includes('\\') ? next : null;
+  next && /^\/(o\/|account\/|invite\?|create-company|choose-company|app(\?|$))/.test(next) && !next.includes('\\') ? next : null;
 
 /** Where to go once signed in: the page they were on, or their company. */
 export const homeFor = (me: Me, next: string | null = null, last = ''): string => {

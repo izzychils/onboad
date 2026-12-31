@@ -1,0 +1,30 @@
+{
+  "id": "/app",
+  "name": "Onboad",
+  "short_name": "Onboad",
+  "description": "Your company's work, approvals, money and people in one place.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+  "background_color": "#f7f8fa",
+  "theme_color": "#f7f8fa",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Approvals", "description": "What needs your yes or no", "url": "/app?go=home%2Fapprovals", "icons": [{ "src": "/icons/go-approvals.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "My tasks", "description": "What is on your list", "url": "/app?go=work%2Ftasks%3Fwho%3Dmine", "icons": [{ "src": "/icons/go-tasks.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "New task", "description": "Write it down before you forget", "url": "/app?go=work%2Ftasks%3Fnew%3D1", "icons": [{ "src": "/icons/go-new.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/icons/screen-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Your day and what needs you, shown with example data" },
+    { "src": "/icons/screen-phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Onboad on a phone, shown with example data" }
+  ]
+}

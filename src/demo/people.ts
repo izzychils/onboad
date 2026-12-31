@@ -168,14 +168,16 @@ export const companyRoutes: Array<Route<OrgCall>> = [
     return ok({ events: rows.map((e) => ({ ...e, by: e.by || null, byName: name(e.by) || 'Onboad', recordType: null, recordId: null, ip: '', details: {} })), next } satisfies Api.AuditPage, 'Audit trail');
   }],
 
-  // Chat and the bell come later in the real backend, so these are only here.
-  ['GET', '/sample-alerts', (c) => {
+  // Chat and the bell come later in the real backend. These answer as it will.
+  ['GET', '/alerts', (c) => {
     const rooms = unreadRooms(c.view, c.me.id, c.org, readMarks());
-    return ok({ messages: Array.from(rooms.values()).reduce((a, b) => a + b, 0), notifications: [...c.view.notifications].sort((a, b) => b.at.localeCompare(a.at)) }, 'Alerts');
+    const alerts = [...c.view.notifications].sort((a, b) => b.at.localeCompare(a.at));
+    return ok({ unread: alerts.filter((n) => !n.read).length, unreadMessages: Array.from(rooms.values()).reduce((a, b) => a + b, 0), alerts, next: null }, 'Alerts');
   }],
-  ['POST', '/sample-alerts/read', (c) => {
-    const { ids } = c.body as { ids: string[] };
-    c.save('Read notifications', String(ids.length), (data) => ({ ...data, notifications: data.notifications.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)) }));
+  ['POST', '/alerts/read', (c) => {
+    const { ids = [], all = false } = c.body as { ids?: string[]; all?: boolean };
+    const mine = new Set(c.view.notifications.map((n) => n.id));
+    c.save('Read notifications', all ? 'All' : String(ids.length), (data) => ({ ...data, notifications: data.notifications.map((n) => ((all || ids.includes(n.id)) && mine.has(n.id) ? { ...n, read: true } : n)) }));
     return ok(null, '');
   }],
 ];

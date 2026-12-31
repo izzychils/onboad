@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import { useAlerts } from '../../lib/alerts';
+import { useOrgPath } from '../../lib/hooks';
 import { laterFor } from '../../lib/later';
 import { Modal } from '../ui/overlay';
+import { GetAppButton } from './GetApp';
 import { groupFor, leafFor, navFor } from './nav';
 
 const spring = { type: 'spring', stiffness: 460, damping: 36 } as const;
@@ -33,7 +35,7 @@ export const SubNav: React.FC = () => {
 export const MobileNav: React.FC = () => {
   const { can } = useWorkspace();
   const { path, to } = useOrgPath();
-  const alerts = useSampleAlerts();
+  const { unreadMessages } = useAlerts();
   const [sheet, setSheet] = useState(false);
   const active = groupFor(path);
   const groups = navFor(can);
@@ -50,7 +52,7 @@ export const MobileNav: React.FC = () => {
               {on && <motion.span className="ob-tabbar-pill" layoutId="tab-pill" transition={spring} />}
               <group.icon size={20} aria-hidden />
               <span>{group.label}</span>
-              {group.id === 'messages' && alerts.messages > 0 && <em>{alerts.messages}</em>}
+              {group.id === 'messages' && unreadMessages > 0 && <em>{unreadMessages}</em>}
             </>
           );
           return group.id === 'more' ? (
@@ -72,6 +74,7 @@ export const MobileNav: React.FC = () => {
             </motion.div>
           ))}
         </div>
+        <GetAppButton />
       </Modal>
     </>
   );

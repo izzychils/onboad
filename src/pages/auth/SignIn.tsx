@@ -5,6 +5,7 @@ import { useSession, homeFor, safeNext } from '../../context/SessionContext';
 import { lastPath } from '../../context/WorkspaceContext';
 import { Problem, useForm } from '../../components/ui/forms';
 import { SAMPLE, call } from '../../lib/api/client';
+import { inApp } from '../../lib/pwa';
 import { AuthShell, PasswordField, SubmitButton, TextField } from './AuthShell';
 import { SendAgain } from './CheckEmail';
 
@@ -16,7 +17,8 @@ const SignIn: React.FC = () => {
   const form = useForm();
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(false);
+  // The app is on someone's own device, and its notifications stop when the session does.
+  const [remember, setRemember] = useState(inApp);
   const [sent, setSent] = useState(false);
   const [done, setDone] = useState(false);
 

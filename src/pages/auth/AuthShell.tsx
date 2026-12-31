@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { SAMPLE } from '../../lib/api/client';
+import { inApp } from '../../lib/pwa';
 import '../Auth.css';
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,10 +40,12 @@ export const AuthShell: React.FC<{
         </aside>
         <main className="auth-form-panel">
           <div className="auth-form-wrapper">
-            <Link to={back.to} className="auth-back-link">
-              <ArrowLeft size={18} />
-              {back.label}
-            </Link>
+            {!(back.to === '/' && inApp()) && (
+              <Link to={back.to} className="auth-back-link">
+                <ArrowLeft size={18} />
+                {back.label}
+              </Link>
+            )}
             <div className="auth-form-header">
               <h1>{title}</h1>
               {lead && <p>{lead}</p>}

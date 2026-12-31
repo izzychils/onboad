@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useAddressPart } from './address';
-import { SAMPLE } from './api/client';
-import { refresh, useApi } from './api/query';
 
 /** Paths inside a company are written without the "/o/company" part. */
 export const useOrgPath = () => {
@@ -29,24 +27,6 @@ export const useCreateFlag = (allowed = true): [boolean, (open: boolean) => void
   return [allowed && params.get('new') === '1', set];
 };
 
-export interface SampleAlerts {
-  messages: number;
-  notifications: Array<{ id: string; title: string; body: string; link: string; at: string; read: boolean; ruleId?: string }>;
-}
-
-/** Chat and the bell are not in the backend yet, so only the sample site has them. */
-export const useSampleAlerts = (): SampleAlerts => {
-  const { at } = useWorkspace();
-  const { data } = useApi<SampleAlerts>(SAMPLE ? at('/sample-alerts') : null);
-  useEffect(() => {
-    if (!SAMPLE) return;
-    const again = () => void refresh('/sample-alerts');
-    window.addEventListener('onboad:read', again);
-    return () => window.removeEventListener('onboad:read', again);
-  }, []);
-  return data ?? { messages: 0, notifications: [] };
-};
-
 /** What someone types, once they pause. */
 export const useSettled = (value: string, ms = 300): string => {
   const [settled, setSettled] = useState(value);
@@ -70,6 +50,16 @@ const newKey = (): string =>
   typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+const watchNetwork = (watcher: () => void) => {
+  window.addEventListener('online', watcher);
+  window.addEventListener('offline', watcher);
+  return () => {
+    window.removeEventListener('online', watcher);
+    window.removeEventListener('offline', watcher);
+  };
+};
+export const useOnline = (): boolean => useSyncExternalStore(watchNetwork, () => navigator.onLine);
 
 export const useIsPhone = () => {
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);

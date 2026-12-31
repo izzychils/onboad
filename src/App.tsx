@@ -11,10 +11,12 @@ import { ChooseCompany, CreateCompany } from './pages/auth/Companies';
 import { RequireSession, SessionProvider, homeFor, useSession } from './context/SessionContext';
 import { ToastProvider } from './context/ToastContext';
 import { lastPath } from './context/WorkspaceContext';
+import AppHost, { OpenApp } from './components/shell/AppHost';
 import NotReady from './components/shell/NotReady';
 import WorkspaceLayout, { Guard } from './components/shell/WorkspaceLayout';
 import type { Permission } from './lib/access';
 import { isSample, laterFor } from './lib/later';
+import { inApp } from './lib/pwa';
 
 /** Loads one named page from a file that holds several. */
 const named = <P extends object, K extends string>(load: () => Promise<Record<K, React.ComponentType<P>>>, name: K) =>
@@ -145,7 +147,8 @@ const App: React.FC = () => (
   <BrowserRouter>
     <Routes>
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<Landing />} />
+        {/* The installed app has no website in it. */}
+        <Route path="/" element={inApp() ? <Navigate to="/app" replace /> : <Landing />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/help" element={<Help />} />
@@ -159,27 +162,30 @@ const App: React.FC = () => (
       <Route path="/signin" element={<To path="/sign-in" />} />
       <Route path="/signup" element={<To path="/sign-up" />} />
       <Route element={<ToastProvider><SessionProvider /></ToastProvider>}>
-        <Route path="/sign-up" element={<SignUp />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/sign-in" element={<SignIn />} />
-        <Route path="/sign-in/code" element={<SecondStep />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/recover-second-step" element={<RecoverSecondStep />} />
-        <Route path="/invite" element={<Invite />} />
-        <Route element={<RequireSession />}>
-          <Route path="/create-company" element={<CreateCompany />} />
-          <Route path="/choose-company" element={<ChooseCompany />} />
-          <Route path="/account/security" element={<Suspense fallback={null}><Security /></Suspense>} />
-          {Object.keys(MOVED).map((path) => <Route key={path} path={path} element={<Moved />} />)}
-          <Route path="/o/:org" element={<WorkspaceLayout />}>
-            {PAGES.map(({ path, page: Page, need }) => {
-              const later = laterFor(path);
-              const page = later ? <NotReady page={later} /> : isSample(path) ? <SampleProvider><Page /></SampleProvider> : <Page />;
-              return <Route key={path} path={path} element={need ? <Guard need={need}>{page}</Guard> : page} />;
-            })}
-            <Route path="*" element={<Home />} />
-            <Route index element={<Home />} />
+        <Route element={<AppHost />}>
+          <Route path="/sign-up" element={<SignUp />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/sign-in" element={<SignIn />} />
+          <Route path="/sign-in/code" element={<SecondStep />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/recover-second-step" element={<RecoverSecondStep />} />
+          <Route path="/invite" element={<Invite />} />
+          <Route element={<RequireSession />}>
+            <Route path="/app" element={<OpenApp />} />
+            <Route path="/create-company" element={<CreateCompany />} />
+            <Route path="/choose-company" element={<ChooseCompany />} />
+            <Route path="/account/security" element={<Suspense fallback={null}><Security /></Suspense>} />
+            {Object.keys(MOVED).map((path) => <Route key={path} path={path} element={<Moved />} />)}
+            <Route path="/o/:org" element={<WorkspaceLayout />}>
+              {PAGES.map(({ path, page: Page, need }) => {
+                const later = laterFor(path);
+                const page = later ? <NotReady page={later} /> : isSample(path) ? <SampleProvider><Page /></SampleProvider> : <Page />;
+                return <Route key={path} path={path} element={need ? <Guard need={need}>{page}</Guard> : page} />;
+              })}
+              <Route path="*" element={<Home />} />
+              <Route index element={<Home />} />
+            </Route>
           </Route>
         </Route>
       </Route>

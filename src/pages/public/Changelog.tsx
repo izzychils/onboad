@@ -8,6 +8,10 @@ import { Reveal } from '../../components/public/motion';
 /* Dates come from the project's own history. Add new releases at the top. */
 const RELEASES: Array<{ date: string; iso: string; title: string; text: string; items: string[] }> = [
   {
+    date: '31 December 2026', iso: '2026-12-31', title: 'Onboad as an app', text: 'You can now put your workspace on your phone or computer, beside your other apps.',
+    items: ['Press Get the app at the bottom of the menu, or under More on a phone', 'It opens in its own window and starts faster', 'It tells you when you are offline, and comes back by itself', 'Your company’s records are never kept on the device'],
+  },
+  {
     date: '30 December 2026', iso: '2026-12-30', title: 'A clearer website', text: 'The public pages now describe the product as it is today.',
     items: ['A moving tour of the workspace on the home page', 'A help centre with step by step answers', 'A template library with plans you can copy or download', 'Use cases for owners, finance, team leads and HR', 'A list of what is ready and what is still coming'],
   },
@@ -30,6 +34,7 @@ const RELEASES: Array<{ date: string; iso: string; title: string; text: string; 
 ];
 
 const NEXT: Array<[title: string, text: string]> = [
+  ['Notifications', 'Approvals, tasks and mentions on your phone or computer, even when Onboad is closed'],
   ['Messages', 'Chats and channels beside the work they are about'],
   ['Support tickets', 'Problems customers report, with an owner and a due time'],
   ['Documents and contracts', 'Files kept with the right people, and end dates you will not miss'],

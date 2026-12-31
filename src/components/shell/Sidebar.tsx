@@ -4,11 +4,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useApi } from '../../lib/api/query';
-import { useOrgNavigate, useOrgPath, useSampleAlerts } from '../../lib/hooks';
+import { useAlerts } from '../../lib/alerts';
+import { useOrgNavigate, useOrgPath } from '../../lib/hooks';
 import { laterFor } from '../../lib/later';
 import type { GoalsPage } from '../../types/api';
 import { percent, quarterLabel } from '../../lib/format';
 import { Avatar } from '../ui/kit';
+import { GetAppButton } from './GetApp';
 import { groupFor, leafFor, navFor } from './nav';
 import { Popover } from './Popover';
 
@@ -66,7 +68,7 @@ export const CompanySwitcher: React.FC<{ compact?: boolean }> = ({ compact }) =>
 const Sidebar: React.FC = () => {
   const { can, prefs, setPrefs, at, filters } = useWorkspace();
   const { path, to } = useOrgPath();
-  const alerts = useSampleAlerts();
+  const { unreadMessages } = useAlerts();
   const collapsed = prefs.collapsed;
   const groups = navFor(can);
   const activeLeaf = leafFor(path);
@@ -86,7 +88,7 @@ const Sidebar: React.FC = () => {
           const Icon = group.icon;
           const active = group.id === activeGroup?.id;
           const open = !collapsed && openId === group.id && group.children.length > 1;
-          const count = group.id === 'messages' ? alerts.messages : 0;
+          const count = group.id === 'messages' ? unreadMessages : 0;
           return (
             <div key={group.id} className="ob-nav-group">
               <div className={`ob-nav-item ${active ? 'is-active' : ''}`}>
@@ -139,6 +141,7 @@ const Sidebar: React.FC = () => {
             </small>
           </Link>
         )}
+        <GetAppButton compact={collapsed} />
         <button type="button" className="ob-collapse" onClick={() => setPrefs({ collapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : undefined}>
           {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           {!collapsed && 'Collapse'}

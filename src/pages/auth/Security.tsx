@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MotionConfig, motion } from 'framer-motion';
 import { ArrowLeft, Copy, Download, KeyRound, LogOut, Monitor, ShieldCheck } from 'lucide-react';
+import { DevicePanel } from '../../components/shell/DeviceNotifications';
 import { FormDialog, Problem, Waiting, useAct, useForm } from '../../components/ui/forms';
 import { Badge, Button, Field, Input, Notice, Panel, Row, RowList, stagger } from '../../components/ui/kit';
 import { homeFor, useSession } from '../../context/SessionContext';
@@ -219,6 +220,7 @@ const Security: React.FC = () => {
           </div>
           <TwoFactor />
           <ChangePassword />
+          <DevicePanel />
           <Devices />
         </motion.main>
       </div>

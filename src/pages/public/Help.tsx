@@ -145,6 +145,11 @@ const GUIDES: Guide[] = [
     steps: ['Press Turn it on and enter your password.', 'Scan the picture with an authenticator app on your phone.', 'Type the code the app shows.', 'Save the ten recovery codes somewhere safe. They are shown only once.'],
     note: 'Lost your phone? Each recovery code lets you in once.',
   },
+  {
+    id: 'app', topic: 'account', title: 'Put Onboad on your phone or computer', where: 'Bottom of the menu, or More on a phone',
+    steps: ['Press Get the app.', 'Say yes when the browser asks. On an iPhone, follow the three steps it shows.', 'Open Onboad from your home screen or your other apps.'],
+    note: 'The app opens your workspace. Your company’s records are never kept on the device.',
+  },
 ];
 
 const Help: React.FC = () => {
